@@ -419,7 +419,7 @@ select c.relname as 테이블, t.tgname as 트리거, t.tgenabled
 | A-S-02 | 배포된 JS 파일 전부를 받아 `sk-or-`, `sb_secret_`, `service_role`, OpenRouter 키 앞부분을 검색 | 없음 | H-23 |
 | A-S-03 | 저장소 전체 이력에서 같은 문자열 검색(`git log -p`) | 없음 | H-23 |
 | A-S-04 | 문항 본문·대회 이름·`display_name`에 `<img src=x onerror=alert(1)>` | 글자로 보이고 스크립트가 실행되지 않음(콘솔 확인) | H-26 |
-| A-S-05 | `/auth/callback?next=https://example.com` / `next=//example.com` | 앱 안(`/`)으로 감 | H-28 |
+| A-S-05 | **함수 단위**: `node tests/unit/safe-next-path.mjs`. 앱의 `lib/safe-next.ts`를 그대로 불러, 바깥 주소·`//`·점 경로(`/x/..//example.com`, `/.//`, `/%2e//`)·역슬래시·공백·스킴 변형과 앱 안 경로를 넣고 `new URL(결과, 앱 주소)`를 봄. `/auth/callback?next=…`에 `code` 없이 보낸 요청은 `next`를 검사하기 전에 `/login?error=github`로 끝나므로 **이것만으로는 통과로 보지 않음**(참고로만 적음) (E-02) | 바깥 꼴은 모두 앱 주소 `/`, 앱 안 경로는 그대로. 합계 실패 0 | H-28 |
 | A-S-06 | 다른 출처(`Origin: https://example.com`)로 Server Action 요청을 흉내 냄 | 거부 | H-27 |
 | A-S-07 | 응시 화면 주소를 P2가 염(P1의 대회·응시) | P2 자기 응시가 없으면 응시 화면이 그려지지 않음 | H-33 |
 | A-S-08 | S2가 `ai-draft`를 CB(남의 대회)로 보내는 요청 | 거부, OpenRouter를 부르지 않음(서버 로그) | H-24 |
