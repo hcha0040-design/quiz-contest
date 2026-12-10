@@ -86,3 +86,6 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (①) 대시보드 「Create new user」는 Before User Created 훅을 거치지 않음. PostgREST는 트리거 함수를 RPC로 내놓지 않아 404 PGRST202가 나옴(실행 권한은 카탈로그로 확인)
 - (①) Git Bash에는 시간대 자료가 없어 `TZ=Asia/Seoul date`가 UTC를 찍음(「KST」 글자만 붙은 적 있음). KST는 `TZ=KST-9 date '+%F %T KST'` 또는 PowerShell `Get-Date`로 구하고 `date -u`와 9시간 차이인지 봄. 지난 일의 시각은 대화 기록(jsonl)의 타임스탬프(UTC)에 9시간을 더해 구함. 시험 원문의 시각은 UTC임
 - (①) 공고 PDF는 `pdftotext -enc UTF-8`로 읽어야 한국어가 나옴
+- (②) Next.js 16에서는 `middleware.ts`가 `proxy.ts`(함수 이름 `proxy`)로 바뀜. DB에서 읽는 화면은 `export const dynamic = 'force-dynamic'`을 둬야 빌드 때 굳지 않음
+- (②) Vercel 환경 변수의 자물쇠(Sensitive)는 Production·Preview에서만 켜짐. 공개 값(`NEXT_PUBLIC_…`)은 풀어 두고, 진짜 비밀 키는 잠금. `build-sha`는 「Automatically expose System Environment Variables」가 켜져 있어야 커밋 번호로 나옴
+- (②) Production 주소는 `https://quiz-contest-vert.vercel.app/`
