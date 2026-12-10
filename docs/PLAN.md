@@ -186,7 +186,7 @@
   - 첫 화면 `/`: 대회 목록(`qz_list_contests`, `contest-link`), 로그인 링크
   - `.env.example`(이름만), `README.md` 첫판(앱 주소, 접근 제한 방식 「2가지 방식을 함께 씀」) 〔4.2절 2번〕
   - Vercel 프로젝트를 GitHub 저장소(비공개)와 연결하고 환경 변수를 넣음(사용자). Production 브랜치는 `main`
-  - 서브에이전트 `e2e-tester` 만들기 (5장)
+  - ② 끝 확인의 화면 시험은 `test-runner`(0단계에서 만듦)가 Playwright MCP로 실행함 (5장)
 - 끝 확인 (배포 앱)
   - 로그인하지 않은 채 Production 주소가 열림(Vercel 로그인 화면이 뜨지 않음)
   - `build-sha`가 HEAD 앞 7자리와 같고 `submitter`가 「1986 차혜진」임
@@ -197,8 +197,7 @@
   2. `feat(②): 화면 아래 build-sha와 submitter`
   3. `feat(②): 첫 화면 대회 목록`
   4. `docs(②): README 첫판, .env.example`
-  5. `chore(②): e2e-tester 서브에이전트`
-  6. 단계 끝: `docs(②): ② 확인 결과`
+  5. 단계 끝: `docs(②): ② 확인 결과`
 
 ### ③ 깃허브 로그인과 채점용 이메일 로그인 — 12/10(목) 밤
 
@@ -291,9 +290,9 @@
 ### ⑦ 배포 앱에서 시험하고 고치기 — 12/12(토)~12/13(일)
 
 - 할 일
-  - `docs/TEST-PLAN.md`의 시험을 모두 배포 앱에서 실행함. 화면 시험은 `e2e-tester`가 Playwright MCP로 하고, 그 대화 화면을 캡처함 〔3.3절 4번〕
+  - `docs/TEST-PLAN.md`의 시험을 모두 배포 앱에서 실행함. 화면 시험(Playwright MCP)과 직접 요청 시험은 모두 `test-runner`가 맡고, Playwright MCP로 시험한 대화 화면을 캡처함 〔3.3절 4번〕. 토큰이 필요한 직접 요청 스크립트는 `test-runner`가 돌려준 명령을 사용자가 실행함 (2.4)
   - 채점 흐름을 그대로 따라 해 봄: 채점용 출제자 계정으로 **새 대회** 개최 → 자료 → 문항 5개 승인 → 응시자 3명 응시·제출(1명은 300초+15초 뒤 지각) → 순위표 → 외부인 〔3.1.3항〕〔2.2절 5번 · 12-04 더함〕
-  - 직접 요청 공격 시험(H-01~H-35) 전체
+  - 직접 요청 공격 시험(H-01~H-35) 전체(`test-runner`)
   - 2.6.11항 점검 코드를 모든 화면에서 실행
   - `security-reviewer`로 저장소 전체 검토
   - 틀린 곳은 2.3의 순서로 고침(고치기 전 판 커밋 → 증거 → 고친 커밋)
@@ -338,9 +337,8 @@
 | 스킬 | `evidence-record` (`.claude/skills/evidence-record/SKILL.md`) | 0단계 | 2.3의 증거 절차(가·알린 곳·나·다)와 `report/evidence-log.md` 기록 양식. 「나.」로 인정되지 않는 것(요약, 코드 다시 읽기, 리뷰어 인용)을 거름 | 틀린 곳을 찾을 때마다 |
 | 스킬 | `supabase-rpc` (`.claude/skills/supabase-rpc/SKILL.md`) | ① 첫 함수를 만들어 확인한 뒤 | DESIGN 4.4의 함수 틀(`security definer`, `search_path = ''`, 검사 순서, 「막힘」 오류), 실행 권한 회수·부여, 함수마다 거부 시험 쓰는 법 | ①의 나머지 함수, ④⑤에서 함수를 고칠 때 |
 | 서브에이전트(리뷰어) | `security-reviewer` (`.claude/agents/security-reviewer.md`) | 0단계(12/10, 일정을 앞당기며 ① 끝에서 옮김) | 강의 7장의 리뷰어. 도구는 읽기(Read, Grep, Glob)만. 다른 사용자의 데이터를 읽거나 고치는 요청이 막히는지, RLS·권한·함수 검사·키 노출·XSS·open redirect를 DESIGN 8장 목록으로 검토하고 지적만 함 | ① ③ ④ ⑤ ⑥ 끝, ⑦ 전체 |
-| 서브에이전트 | `test-runner` (`.claude/agents/test-runner.md`) | 0단계(12/10, 사용자 지시) | TEST-PLAN의 시험 ID를 배포 앱(Playwright MCP)·배포 DB(Supabase MCP 읽기)·외부인 직접 요청으로 실행하고, 시험마다 통과/실패와 원문 파일 위치만 돌려줌. 코드·문서·DB를 고치지 않음(`Edit`·`Write` 금지). 로그인·토큰이 필요한 시험은 「사용자 실행 필요」로 돌려줌. 요약은 증거가 아니며, 본 세션이 원문을 열어 확인함 〔3.3절 5번〕 | ①부터 단계마다, ⑦ |
+| 서브에이전트 | `test-runner` (`.claude/agents/test-runner.md`) | 0단계(12/10, 사용자 지시) | **화면 시험(Playwright MCP)과 직접 요청 시험을 모두 맡음**(e2e-tester 대신, 2026-12-10 사용자 지시). TEST-PLAN의 시험 ID를 배포 앱·배포 DB(Supabase MCP 읽기)·직접 요청으로 실행하고, 시험마다 통과/실패와 원문 파일 위치만 돌려줌. 코드·문서·DB를 고치지 않음(`Edit`·`Write` 금지). 로그인·토큰이 필요한 시험은 「사용자 실행 필요」로 돌려줌. 요약은 증거가 아니며, 본 세션이 원문을 열어 확인함 〔3.3절 5번〕 | ①부터 단계마다, ⑦ |
 | 서브에이전트 | `rules-checker` (`.claude/agents/rules-checker.md`) | ④ 시작 전 | 구현을 PRD 규칙 ID와 `data-testid` 목록에 대조해 빠지거나 다른 것을 표로 보고 | ④ ⑤ ⑥ 끝 |
-| 서브에이전트 | `e2e-tester` (`.claude/agents/e2e-tester.md`) | ② 끝 | Playwright MCP로 배포 앱에서 TEST-PLAN의 화면 시험을 실행하고 원문 결과(캡처·콘솔)를 돌려줌. 비밀번호가 필요한 로그인은 사용자에게 넘김 | ②부터 단계마다, ⑦ |
 
 ## 6. 위험과 대비
 
