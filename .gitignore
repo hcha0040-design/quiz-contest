@@ -5,3 +5,6 @@
 
 # 예시 파일(값 없이 이름만 적은 것)은 커밋할 수 있게 둠
 !.env.example
+
+# Playwright MCP가 연 페이지의 기록(스냅숏·캡처). 증거 원문은 저장소 밖에 둠 (TEST-PLAN 3.2)
+.playwright-mcp/
