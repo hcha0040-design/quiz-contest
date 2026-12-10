@@ -247,9 +247,13 @@ auth.users 1─1 qz_profiles 1─* qz_contests 1─1 qz_contest_sources
   3. **DB 함수**: 쓰기와 민감한 읽기는 `SECURITY DEFINER` 함수로만 함. 함수 안에서 `auth.uid()`, 역할, 대회 주인 여부, `now()`를 직접 검사하고 `search_path`를 고정함 (4.4). `EXECUTE` 권한은 함수마다 필요한 대상에게만 줌 (4.3)
 - **이중 잠금(트리거)**: 함수와 별도로 아래를 트리거로 막음
   - `qz_questions`, `qz_contest_sources`, `qz_contests`의 수정·삭제와 문항 추가: `now() >= starts_at`이면 거부 (R-15)
-  - `qz_responses`의 추가·수정: 그 응시가 이미 제출됐으면 거부 (R-35)
-  - `qz_attempts`: `started_at`, `player_id`, `contest_id`는 바꿀 수 없음. `submitted_at`·`score`·`is_late`는 NULL에서 한 번만 채울 수 있음. `leave_count`는 줄일 수 없음 (R-66, R-40a)
-  - `qz_profiles`: `role`, `display_name`은 바꿀 수 없음 (R-05, R-83)
+  - `qz_responses`의 추가·수정·삭제: 그 응시가 이미 제출됐으면 거부 (R-35, H-08, H-09)
+  - `qz_attempts` (R-66, R-40a, R-36~R-38)
+    - `started_at`, `player_id`, `contest_id`는 바꿀 수 없음. `leave_count`는 줄일 수 없음
+    - 제출할 때(`submitted_at`이 NULL에서 값으로) `submitted_at = now()`, `is_late = (now() - started_at > 5분)`, `score` = 지각이면 0·아니면 저장된 답 가운데 정답 수여야 함. DB가 계산한 값과 다르면 거부(점수·제출 시각을 임의 값으로 채울 수 없음)
+    - 제출한 응시는 어떤 열도 바꿀 수 없고 지울 수 없음
+  - `qz_profiles`: `role`, `display_name`은 바꿀 수 없음. 행을 지울 수 없음(계정을 지워 `auth.users` 행이 함께 지워지는 경우만 허용) (R-05, R-83, H-06)
+  - 위 트리거는 2026-12-10 `security-reviewer` ① 지적 4번을 관리자 역할로 실행해 확인한 뒤 더함(고치기 전 판 `2804746`, 마이그레이션 `0009`)
 - 대회 주인 여부는 `qz_is_contest_owner(contest_id)` 함수(SECURITY DEFINER)로 판정함. `setter_id` 열은 `anon`·`authenticated`에게 SELECT 권한을 주지 않음 (DQ-7)
 
 ### 4.2 테이블별 권한
