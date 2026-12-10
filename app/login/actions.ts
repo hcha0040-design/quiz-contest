@@ -1,7 +1,7 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { appOrigin } from '@/lib/site-url';
 import { createClient } from '@/lib/supabase/server';
 import { getMyProfile } from '@/lib/profile';
 
@@ -23,16 +23,15 @@ export async function loginWithEmail(_prev: LoginState, formData: FormData): Pro
   redirect(profile ? '/' : '/onboarding');
 }
 
-// 깃허브 로그인 (R-80) (DESIGN 9.1). 돌아올 주소는 요청 주소의 /auth/callback.
-// Supabase가 Redirect URL 허용 목록에 없는 주소는 받지 않음
+// 깃허브 로그인 (R-80) (DESIGN 9.1). 돌아올 주소는 환경 변수 APP_URL의 /auth/callback.
+// 요청 헤더로 주소를 만들지 않음 (리뷰어 ③-4, A-S-12). Supabase도 Redirect URL 허용 목록에 없는 주소는 받지 않음
 export async function loginWithGithub(): Promise<void> {
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host');
-  const proto = h.get('x-forwarded-proto') ?? (host?.startsWith('localhost') ? 'http' : 'https');
+  const origin = appOrigin();
+  if (!origin) redirect('/login?error=github');
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'github',
-    options: { redirectTo: `${proto}://${host}/auth/callback` },
+    options: { redirectTo: `${origin}/auth/callback` },
   });
   if (error || !data.url) redirect('/login?error=github');
   redirect(data.url);
