@@ -490,17 +490,17 @@ PLAN 4장의 12/14 20:30 최종 점검에서 아래를 모두 확인하고, 결�
 | 시험 ID | 날짜·시각 | `build-sha` / 커밋 | 실행한 사람 | 결과(통과/실패) | 증거(파일·E-번호) |
 |---|---|---|---|---|---|
 | 0-1 Node.js | 2026-12-10 오후 (시각은 대화 기록) | 앱 없음 / `4c335ec` | 클로드 | 통과: `C:\Program Files\nodejs\node.exe -v` → `v26.15.0`, npm·npx `11.21.3` | 대화 기록(도구 출력) |
-| 0-2 Supabase MCP | 2026-12-10 18:04 KST 전 (시각은 대화 기록) | 앱 없음 / `4c335ec` | 클로드(호출 승인: 사용자) | 통과: `list_tables(public)` → `{"tables":[]}`, `get_project_url` → `https://lyspyaelbdmkoghygsxt.supabase.co`, 호출마다 승인 창이 뜸 | 대화 기록(도구 출력), 승인 창은 사용자 확인 |
+| 0-2 Supabase MCP | 2026-12-10 18:02 KST | 앱 없음 / `4c335ec` | 클로드(호출 승인: 사용자) | 통과: `list_tables(public)` → `{"tables":[]}`, `get_project_url` → `https://lyspyaelbdmkoghygsxt.supabase.co`, 호출마다 승인 창이 뜸 | 대화 기록(도구 출력), 승인 창은 사용자 확인 |
 | 0-3 Playwright MCP | 2026-12-10 17:58 KST | 앱 없음 / `4c335ec` | 클로드 | 통과: `browser_navigate(https://playwright.dev)` → 제목 「Fast and reliable end-to-end testing for modern web apps \| Playwright」 | 대화 기록(도구 출력) |
-| ① A-S-10 함수 기본 권한 | 2026-12-10 19:2x KST(실패) → 19:37 KST(다시 시험) | 앱 없음 / `4ee0a40` → `f1a612c` | 클로드(호출 승인: 사용자) | **실패 → 고침 → 통과**: 새 함수 `anon_execute=t` → 0007 적용 뒤 `anon_execute=f authenticated_execute=f` | E-01 |
+| ① A-S-10 함수 기본 권한 | 2026-12-10 19:30 KST(실패) → 19:34·19:36 KST(다시 시험) | 앱 없음 / `4ee0a40` → `573f6da`+0007 적용, `f1a612c` | 클로드(호출 승인: 사용자) | **실패 → 고침 → 통과**: 새 함수 `anon_execute=t` → 0007 적용 뒤 `anon_execute=f authenticated_execute=f` | E-01 |
 | ① DB 조회(RLS·권한·함수·트리거·계정) | 2026-12-10 20:09 KST | 앱 없음 / `bfd39a0` | 클로드(호출 승인: 사용자) | 통과: `qz_` 테이블 7개 RLS 켜짐. 테이블 권한은 authenticated SELECT 5개뿐(쓰기 없음). `qz_contests`는 `setter_id`를 뺀 열 SELECT. 함수 27개 모두 `search_path=""`·주인 postgres, anon 실행은 `qz_list_contests`·`qz_get_contest`·`qz_get_leaderboard`뿐, 가입 훅은 `supabase_auth_admin`만, 트리거 함수는 아무도. 트리거 6개 `O`. 전역 함수 기본 권한 `{postgres=X/postgres}`. 마이그레이션 0001~0009. 채점용 계정 5개 이메일 확인됨, 역할·이름이 4.2절 1번 표와 같음 | 대화 기록(도구 출력) |
 | ① 로그인 5개 | 2026-12-10 19:15 KST | 앱 없음 / `4ee0a40` | 사용자 | 통과 10, 실패 0 | `C:\quiz-evidence\runs\2026-12-10T10-15-50-849Z-login.txt` |
 | ① A-T-01~15, A-X-01~05, A-S-01 (직접 요청 전체) | 2026-12-10 20:06 KST | 앱 없음 / `78fd697` | 사용자 | 통과 245, 실패 0, 실행 못 함 0 (A-X-05는 2.2에 없는 새 ID: 외부인이 부를 수 있는 `qz_` 함수가 허용한 3개뿐인지, 마이그레이션 파일에서 함수 이름을 모아 확인) | `C:\quiz-evidence\runs\2026-12-10T11-06-09-141Z-direct-requests.txt` |
 | ① 이메일 가입 거부(DESIGN 9.3 시험 1) | 2026-12-10 20:06 KST | 앱 없음 / `78fd697` | 사용자 | 통과: A-S-01 `signUp` → 403 「깃허브로만 가입할 수 있습니다」 | 위 직접 요청 원문 |
 | ① T-01~T-10 (방법 1) | 2026-12-10 20:10 KST | 앱 없음 / `bfd39a0` | 클로드(호출 승인: 사용자) | 통과: T-01 300초 `is_late=false` 5점 / T-02 301초 지각 0점 / T-03 300.9초 지각 0점·elapsed 300 / T-04 허용 / T-05·T-06 거부 / T-07 승인·대회 수정·자료 저장 모두 거부 / T-08 정답 있음 / T-09 정답 없음 / T-10 허용·1µs 전 거부. 되돌린 뒤 남은 행 없음, 트리거 0개 꺼짐 | 대화 기록(도구 출력) |
 | ① A-F-SR-04 (방법 2) | 2026-12-10 20:10 KST | 앱 없음 / `bfd39a0` | 클로드(호출 승인: 사용자) | 통과: 6분 지난 뒤·제출 전 답 저장 허용, 덮어쓰기 됨(DB 값 3). 이어서 제출 → 지각 0점, 제출 뒤 저장 거부 | 대화 기록(도구 출력) |
-| ① 리뷰어 지적 4 다시 시도(관리자 역할) | 2026-12-10 저녁 (시각은 대화 기록) | 앱 없음 / `2804746` + 0008·0009 적용 | 클로드(호출 승인: 사용자) | 통과: 프로필 삭제, 제출한 답 삭제·수정, 제출한 응시 삭제·수정, 제출 값 임의 변경 모두 거부. 시작 전 대회 삭제, 0.4 방법 2 시각 옮기기(check-triggers 0개), 계정 삭제 CASCADE는 그대로 됨 | `report/evidence-log.md` 리뷰어 지적 표 |
-| ① security-reviewer | 2026-12-10 | 앱 없음 / `f1a612c` 전후 | 클로드(서브에이전트) | 지적 5건: 1·4·5 받아들임, 2·3은 재현 못 했으나 사용자 결정으로 고침 | `report/evidence-log.md` |
+| ① 리뷰어 지적 4 다시 시도(관리자 역할) | 2026-12-10 19:51 KST | 앱 없음 / `2804746` + 0008·0009 적용 | 클로드(호출 승인: 사용자) | 통과: 프로필 삭제, 제출한 답 삭제·수정, 제출한 응시 삭제·수정, 제출 값 임의 변경 모두 거부. 시작 전 대회 삭제, 0.4 방법 2 시각 옮기기(check-triggers 0개), 계정 삭제 CASCADE는 그대로 됨 | `report/evidence-log.md` 리뷰어 지적 표 |
+| ① security-reviewer | 2026-12-10 19:17 KST | 앱 없음 / `4ee0a40` + 0001~0006 적용(커밋 전) | 클로드(서브에이전트) | 지적 5건: 1·4·5 받아들임, 2·3은 재현 못 했으나 사용자 결정으로 고침 | `report/evidence-log.md` |
 
 ① 메모
 - 채점용 계정 5개를 가입 훅을 켜기 **전에** 만듦(DESIGN 9.3의 순서와 다름). 훅을 켠 뒤 대시보드 「Create new user」로 확인용 계정(`@example.invalid`)을 만들어 관리자 생성은 훅에 막히지 않음을 확인하고 그 계정은 지움(사용자 실행). 보고서에 적음

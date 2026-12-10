@@ -84,4 +84,5 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (①) `execute_sql`은 마지막 문장의 결과만 돌려줌. 되돌리는 시험은 DO 블록 끝에서 `raise exception 'ROLLBACK-RESULT…'`로 결과를 내보냄(스킬 `supabase-rpc` 4장)
 - (①) `alter default privileges … in schema public revoke … on functions`로는 새 함수의 PUBLIC EXECUTE가 없어지지 않음. 스키마 없이 전역으로 회수해야 함(E-01, 0007)
 - (①) 대시보드 「Create new user」는 Before User Created 훅을 거치지 않음. PostgREST는 트리거 함수를 RPC로 내놓지 않아 404 PGRST202가 나옴(실행 권한은 카탈로그로 확인)
-- (①) Git Bash의 `TZ=Asia/Seoul date`는 UTC로 찍힘. 시험 원문의 시각은 UTC이므로 KST는 +9시간으로 적음. 공고 PDF는 `pdftotext -enc UTF-8`로 읽어야 한국어가 나옴
+- (①) Git Bash에는 시간대 자료가 없어 `TZ=Asia/Seoul date`가 UTC를 찍음(「KST」 글자만 붙은 적 있음). KST는 `TZ=KST-9 date '+%F %T KST'` 또는 PowerShell `Get-Date`로 구하고 `date -u`와 9시간 차이인지 봄. 지난 일의 시각은 대화 기록(jsonl)의 타임스탬프(UTC)에 9시간을 더해 구함. 시험 원문의 시각은 UTC임
+- (①) 공고 PDF는 `pdftotext -enc UTF-8`로 읽어야 한국어가 나옴
