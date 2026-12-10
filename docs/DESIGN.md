@@ -358,7 +358,8 @@ publishable 키와 자기 로그인 토큰만 있으면 누구나 Supabase의 �
 
 1. **모든 `qz_` 테이블에 RLS를 켬**: `qz_profiles`, `qz_contests`, `qz_contest_sources`, `qz_questions`, `qz_attempts`, `qz_attempt_items`, `qz_responses`의 7개 모두 `alter table … enable row level security`
 2. **테이블 권한 회수**
-   - Supabase는 `public` 스키마의 새 테이블·함수에 `anon`·`authenticated` 권한을 기본으로 줌. 그래서 먼저 `alter default privileges for role postgres in schema public revoke all on tables, functions, sequences from anon, authenticated, public`으로 기본 권한을 없앰
+   - Supabase는 `public` 스키마의 새 테이블·함수에 `anon`·`authenticated` 권한을 기본으로 줌. 그래서 먼저 `alter default privileges for role postgres in schema public revoke all on tables, functions, sequences from anon, authenticated, public`으로 그 스키마에 더해진 기본 권한을 없앰
+   - 그것만으로는 함수가 막히지 않음: Postgres는 새 함수의 `EXECUTE`를 **전역 기본값으로 `PUBLIC`에** 주고, 스키마를 지정한 회수는 스키마별로 더한 권한만 되돌림. 그래서 스키마를 지정하지 않고 `alter default privileges for role postgres revoke execute on functions from public, anon, authenticated`로 전역 기본값도 회수함(`0007`). 2026-12-10 새 함수가 `anon`·`authenticated`에게 실행 가능하게 만들어지는 것을 실행으로 확인하고 고침 (E-01, 고치기 전 판 `573f6da`)
    - 그다음 7개 테이블 모두 `revoke all on … from anon, authenticated, public`
    - 그 뒤 4.2 표에서 「○」나 「자기 행만」인 **SELECT만** 다시 줌
      - `qz_contests`: `anon`·`authenticated`에게 `setter_id`를 뺀 열의 SELECT
