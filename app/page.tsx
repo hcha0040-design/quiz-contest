@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { formatKst } from '@/lib/time';
+import { getMyProfile } from '@/lib/profile';
+import { logout } from '@/app/login/actions';
 
 // 목록은 요청마다 DB에서 읽음(빌드 때 굳히지 않음)
 export const dynamic = 'force-dynamic';
@@ -27,6 +29,7 @@ export default async function Home() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const profile = user ? await getMyProfile(supabase, user.id) : null;
   const { data, error } = await supabase.rpc('qz_list_contests');
   const contests = (data ?? []) as ContestRow[];
 
@@ -34,7 +37,22 @@ export default async function Home() {
     <>
       <div className="top-bar">
         <h1>공정한 퀴즈 대회</h1>
-        {user ? null : <Link href="/login">로그인</Link>}
+        {user ? (
+          <div className="top-bar">
+            {profile ? (
+              <span>
+                {profile.display_name} ({profile.role === 'setter' ? '출제자' : '응시자'})
+              </span>
+            ) : null}
+            <form action={logout}>
+              <button type="submit" data-testid="logout">
+                로그아웃
+              </button>
+            </form>
+          </div>
+        ) : (
+          <Link href="/login">로그인</Link>
+        )}
       </div>
       <h2>대회 목록</h2>
       {error ? (
