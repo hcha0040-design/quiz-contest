@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { loginWithEmail, type LoginState } from './actions';
+import { loginWithEmail, loginWithGithub, type LoginState } from './actions';
 
 export default function LoginForm({ initialResult }: { initialResult: string | null }) {
   const [state, formAction, pending] = useActionState<LoginState, FormData>(loginWithEmail, null);
@@ -9,6 +9,12 @@ export default function LoginForm({ initialResult }: { initialResult: string | n
 
   return (
     <>
+      <form action={loginWithGithub}>
+        <button type="submit" data-testid="login-github">
+          깃허브로 로그인
+        </button>
+      </form>
+
       <h2>채점용 이메일 로그인</h2>
       <form action={formAction} className="login-form">
         <label>

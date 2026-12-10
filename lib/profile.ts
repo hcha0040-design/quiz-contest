@@ -12,3 +12,14 @@ export async function getMyProfile(supabase: SupabaseClient, userId: string): Pr
     .maybeSingle();
   return (data as MyProfile | null) ?? null;
 }
+
+// 로그인 뒤 돌아갈 주소는 앱 안 경로만 허용 (H-28)
+export function safeNextPath(next: string | null, origin: string): string {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
+  try {
+    const u = new URL(next, origin);
+    return u.origin === origin ? `${u.pathname}${u.search}` : '/';
+  } catch {
+    return '/';
+  }
+}
