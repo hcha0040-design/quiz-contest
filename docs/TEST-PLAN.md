@@ -418,13 +418,16 @@ select c.relname as 테이블, t.tgname as 트리거, t.tgenabled
 | A-S-01 | 이메일 가입 API를 publishable 키로 직접 부름 | 거부(훅). Auth 사용자 목록에 새 사용자가 없음 | H-32 |
 | A-S-02 | 배포된 JS 파일 전부를 받아 `sk-or-`, `sb_secret_`, `service_role`, OpenRouter 키 앞부분을 검색 | 없음 | H-23 |
 | A-S-03 | 저장소 전체 이력에서 같은 문자열 검색(`git log -p`) | 없음 | H-23 |
-| A-S-04 | 문항 본문·대회 이름·`display_name`에 `<img src=x onerror=alert(1)>` | 글자로 보이고 스크립트가 실행되지 않음(콘솔 확인) | H-26 |
+| A-S-04 | **사용자가 넣은 글이 스크립트로 실행되지 않음**: 대회 이름·설명, 문항 본문·보기·근거, 자료, `display_name`, AI 초안 결과에 `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>`, `"><svg onload=alert(1)>`, `javascript:alert(1)`을 넣고(④~⑥에서 그 화면이 생길 때마다, `[시험]` 대회·채점용 계정으로) 출제자·응시자·외부인 화면을 열어 봄. 세션 쿠키는 JavaScript로 읽히므로(`document.cookie.includes('sb-')` = true, @supabase/ssr 설계, 리뷰어 ③-6) 이 시험과 A-S-11이 쿠키를 지키는 방어선임 | 넣은 글이 화면에 글자 그대로 보임. `alert` 창이 뜨지 않음(Playwright 대화 상자 사건 0개). 콘솔에 스크립트 실행 흔적이 없음. 링크(`href`)로 쓰인 곳이 있으면 `javascript:`로 시작하지 않음 | H-26 |
 | A-S-05 | **함수 단위**: `node tests/unit/safe-next-path.mjs`. 앱의 `lib/safe-next.ts`를 그대로 불러, 바깥 주소·`//`·점 경로(`/x/..//example.com`, `/.//`, `/%2e//`)·역슬래시·공백·스킴 변형과 앱 안 경로를 넣고 `new URL(결과, 앱 주소)`를 봄. `/auth/callback?next=…`에 `code` 없이 보낸 요청은 `next`를 검사하기 전에 `/login?error=github`로 끝나므로 **이것만으로는 통과로 보지 않음**(참고로만 적음) (E-02) | 바깥 꼴은 모두 앱 주소 `/`, 앱 안 경로는 그대로. 합계 실패 0 | H-28 |
 | A-S-06 | 다른 출처(`Origin: https://example.com`)로 Server Action 요청을 흉내 냄 | 거부 | H-27 |
 | A-S-07 | 응시 화면 주소를 P2가 염(P1의 대회·응시) | P2 자기 응시가 없으면 응시 화면이 그려지지 않음 | H-33 |
 | A-S-08 | S2가 `ai-draft`를 CB(남의 대회)로 보내는 요청 | 거부, OpenRouter를 부르지 않음(서버 로그) | H-24 |
 | A-S-09 | Supabase MCP로 함수 정의 조회: `prosecdef`, `proconfig` | `qz_` 함수 모두 `search_path=""` | H-29 |
 | A-S-10 | Supabase MCP로 `pg_class.relrowsecurity`, `role_table_grants`, `column_privileges`, `routine_privileges` 조회 | DESIGN 4.2·4.3 표와 같음. 캡처 〔3.3절 4번〕 | H-30, H-31 |
+| A-S-11 | **코드에 HTML을 그대로 넣는 통로가 없음**(A-S-04의 짝): `grep -rnE "dangerouslySetInnerHTML\|innerHTML\|outerHTML\|insertAdjacentHTML\|document\.write\|eval\(\|new Function" app lib proxy.ts`. ④~⑥ 끝마다 다시 실행 | 0줄. React는 `{글}`을 글자로 넣으므로 이 통로가 없으면 넣은 글이 HTML로 해석되지 않음. 나오면 그 곳을 A-S-04로 바로 시험함 | H-26 |
+| A-S-12 | **깃허브 로그인 돌아올 주소가 `APP_URL`로 고정됨**(리뷰어 ③-4): ① 함수 단위 `node tests/unit/site-url.mjs`(앱의 `lib/site-url.ts`에 값 11가지를 넣고, `app/login/actions.ts`가 요청 헤더를 읽지 않는지 봄) ② 배포 앱에서 `login-github`를 눌러 깃허브 주소의 `redirect_to`를 봄 | ① 합계 실패 0 ② `redirect_to=https://quiz-contest-vert.vercel.app/auth/callback`. Vercel Production에 `APP_URL`이 없으면 `/login?error=github`로 끝남(E-03) | H-28 |
+| A-S-13 | 로그인 실패를 되풀이하면 채점용 계정이 막히는지(리뷰어 ③-5) | **시험하지 않음.** 운영 DB의 채점용 계정 5개가 잠기거나 한동안 로그인이 막힐 수 있음. 채점용 계정은 채점자가 써야 하고 〔4.2절 1번〕, 시험 전용 계정은 만들지 않기로 함(6장 T-Q1). 결정한 사람: 사용자(2026-12-10) | — |
 
 ---
 
