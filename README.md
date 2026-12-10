@@ -2,11 +2,11 @@
 
 Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenRouter
 
-> 첫판(② 단계). 앱 주소는 Vercel 첫 배포 뒤에 적고, 쓰는 법은 기능을 만드는 ③~⑥ 단계에서 실제 화면에 맞춰 고침 〔4.2절 2번〕
+> 첫판(② 단계). 쓰는 법은 기능을 만드는 ③~⑥ 단계에서 실제 화면에 맞춰 고침 〔4.2절 2번〕
 
 ## 앱 주소
 
-- Production: (② Vercel 첫 배포 뒤 적음)
+- Production: https://quiz-contest-vert.vercel.app/
 
 ## 쓰는 법
 
