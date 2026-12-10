@@ -489,7 +489,9 @@ PLAN 4장의 12/14 20:30 최종 점검에서 아래를 모두 확인하고, 결�
 
 | 시험 ID | 날짜·시각 | `build-sha` / 커밋 | 실행한 사람 | 결과(통과/실패) | 증거(파일·E-번호) |
 |---|---|---|---|---|---|
-| (단계가 끝날 때마다 채움) | | | | | |
+| 0-1 Node.js | 2026-12-10 오후 (시각은 대화 기록) | 앱 없음 / `4c335ec` | 클로드 | 통과: `C:\Program Files\nodejs\node.exe -v` → `v26.15.0`, npm·npx `11.21.3` | 대화 기록(도구 출력) |
+| 0-2 Supabase MCP | 2026-12-10 18:04 KST 전 (시각은 대화 기록) | 앱 없음 / `4c335ec` | 클로드(호출 승인: 사용자) | 통과: `list_tables(public)` → `{"tables":[]}`, `get_project_url` → `https://lyspyaelbdmkoghygsxt.supabase.co`, 호출마다 승인 창이 뜸 | 대화 기록(도구 출력), 승인 창은 사용자 확인 |
+| 0-3 Playwright MCP | 2026-12-10 17:58 KST | 앱 없음 / `4c335ec` | 클로드 | 통과: `browser_navigate(https://playwright.dev)` → 제목 「Fast and reliable end-to-end testing for modern web apps \| Playwright」 | 대화 기록(도구 출력) |
 
 ## 6. 결정 (2026-12-10, 결정한 사람: 사용자)
 

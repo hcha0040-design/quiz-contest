@@ -116,7 +116,7 @@
    {
      "mcpServers": {
        "supabase": { "type": "http", "url": "https://mcp.supabase.com/mcp?project_ref=<Project ID>" },
-       "playwright": { "command": "npx", "args": ["@playwright/mcp@latest"] }
+       "playwright": { "command": "cmd", "args": ["/c", "npx", "@playwright/mcp@latest"] }
      }
    }
    ```
@@ -133,9 +133,14 @@
    - 데스크톱 앱에서 인증 화면이 뜨지 않으면, 터미널에서 Claude Code를 이 폴더로 실행해 같은 `/mcp` 인증을 함(Supabase 안내도 처음 인증은 터미널에서 하기를 권함). 그 뒤 데스크톱 앱 세션에서 연결되는지 확인함
 6. 확인: 클로드에게 「Supabase MCP로 테이블 목록을 조회해 줘」 → 승인 창이 뜨는지 → 승인 → 빈 목록이 나오는지. 프로젝트 목록을 조회해 이 프로젝트만 보이는지도 확인함
 
+- 실제로 해 보니(2026-12-10, 데스크톱 앱)
+  - 4번의 「`.mcp.json` 서버를 쓸지」 묻는 창은 뜨지 않았고, 앱이 두 서버를 바로 불러옴
+  - 5번은 `/mcp` → `supabase` 서버 항목에 들어가 「연결」로 인증함(처음에는 목록에서 찾지 못했고 단추가 눌리지 않았음). 터미널 대안은 쓰지 않음
+  - 6번에서 `list_tables`, `get_project_url`을 부를 때 승인 창이 매번 떴음(사용자 확인)
+
 #### 0-3. Playwright MCP 연결
 
-1. 0-2의 `.mcp.json`에 함께 들어 있음(`npx @playwright/mcp@latest`). Node.js(0-1)가 있어야 동작함
+1. 0-2의 `.mcp.json`에 함께 들어 있음(`cmd /c npx @playwright/mcp@latest`. Windows에서는 `npx`를 `cmd /c`로 감싸야 Claude Code가 실행함). Node.js(0-1)가 있어야 동작하고, Node.js 설치 전에 켜 둔 데스크톱 앱은 완전히 껐다 켜야 함
 2. 4번(새 세션에서 승인)을 거치면 `playwright` 도구가 보임
 3. 확인: 클로드에게 「Playwright로 https://playwright.dev 를 열고 제목을 읽어 줘」 → 브라우저 창이 열리고 제목이 나옴
    - 브라우저가 없다는 오류가 나면, 오류가 안내하는 설치 명령을 클로드가 보이고 승인받은 뒤 실행함

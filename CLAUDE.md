@@ -77,4 +77,7 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 
 단계가 끝날 때(단계 끝 커밋 전에) 다음 세션이 알아야 할 것을 한 줄씩 더함.
 
-- (아직 없음)
+- (0단계) Windows에서는 `.mcp.json`의 Playwright MCP를 `cmd /c npx @playwright/mcp@latest`로 실행함. Node.js를 새로 설치하면 데스크톱 앱을 완전히 껐다 켜야 `npx`를 찾음
+- (0단계) 데스크톱 앱은 `.mcp.json` 서버를 묻지 않고 불러옴. Supabase MCP 인증은 `/mcp` → `supabase` 서버 항목 → 「연결」로 함. 상태는 세션 커넥터 상태(`needs_auth`/`connected`)로 확인함
+- (0단계) Supabase MCP 도구는 호출마다 승인 창이 뜸(`.claude/settings.json`의 `ask` 규칙). `project_ref`로 묶여 도구에 프로젝트 고르는 칸이 없음
+- (0단계) Playwright MCP는 저장소 안에 `.playwright-mcp/`를 만듦. 커밋하지 않음(`.gitignore`)
