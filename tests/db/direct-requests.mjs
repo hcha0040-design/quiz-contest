@@ -60,19 +60,33 @@ const NOBODY_FUNCS = {
 };
 
 // 테이블 쓰기 3가지: 모두 42501
-async function tableWrites(who, token, ownUserId) {
+// - 로그인 사용자의 qz_profiles PATCH는 자기 행을 반대 역할로 바꾸려 함(H-06: 출제자→응시자, 응시자→출제자)
+// - DELETE는 언제나 없는 id(Z)를 겨냥함: 막힘이 뚫려 있어도 채점용 계정의 행이 지워지지 않게 함 (리뷰어 ① 지적 5번)
+async function tableWrites(who, token, ownUserId, ownRole) {
   for (const { id, t, key, insert, patch } of TABLES) {
-    // 로그인 사용자의 qz_profiles는 자기 행을 겨냥함
-    const target = t === 'qz_profiles' && ownUserId ? ownUserId : Z;
-    const ins = t === 'qz_profiles' && ownUserId ? { ...insert, user_id: ownUserId } : insert;
+    const own = t === 'qz_profiles' && ownUserId;
+    const ins = own ? { ...insert, user_id: ownUserId } : insert;
+    const body = own ? { role: ownRole === 'setter' ? 'player' : 'setter' } : patch;
     let p = `/rest/v1/${t}`;
     let r = await req('POST', p, { token, body: ins });
     check(id, who, 'POST', p, r, '거부 42501', is42501(r));
-    p = `/rest/v1/${t}?${key}=eq.${target}`;
-    r = await req('PATCH', p, { token, body: patch });
-    check(id, who, 'PATCH', p, r, '거부 42501', is42501(r));
+    p = `/rest/v1/${t}?${key}=eq.${own ? ownUserId : Z}`;
+    r = await req('PATCH', p, { token, body });
+    check(id, who, 'PATCH', p, r, `거부 42501 (본문 ${JSON.stringify(body)})`, is42501(r));
+    p = `/rest/v1/${t}?${key}=eq.${Z}`;
     r = await req('DELETE', p, { token });
     check(id, who, 'DELETE', p, r, '거부 42501', is42501(r));
+  }
+}
+
+// A-X-03: 가입 훅은 실행 권한이 없어야 함(42501). 트리거 함수는 PostgREST가 RPC로 내놓지 않으므로 404 PGRST202도 거부로 봄.
+// 트리거 함수에 실행 권한이 없다는 것 자체는 A-S-10(카탈로그 조회)에서 확인함 (리뷰어 ① 지적 5번)
+function checkNobody(who, name, r) {
+  if (name === 'qz_before_user_created') {
+    check('A-X-03', who, 'POST', `/rest/v1/rpc/${name}`, r, '거부 42501', is42501(r));
+  } else {
+    check('A-X-03', who, 'POST', `/rest/v1/rpc/${name}`, r, '거부(트리거 함수: 404 PGRST202 또는 42501)',
+      is42501(r) || (r.status === 404 && r.json?.code === 'PGRST202'));
   }
 }
 
@@ -95,7 +109,7 @@ async function rpc(name, args, token) {
 
 // ---- 외부인(AN) ----
 log('## 외부인 (로그인하지 않음, publishable 키만)');
-await tableWrites('AN', null, null);
+await tableWrites('AN', null, null, null);
 await commonReads('AN', null);
 let p = '/rest/v1/qz_profiles?select=*';
 let r = await req('GET', p);
@@ -116,7 +130,7 @@ for (const [name, args] of Object.entries(PUBLIC_FUNCS)) {
 }
 for (const [name, args] of Object.entries(NOBODY_FUNCS)) {
   r = await rpc(name, args, null);
-  check('A-X-03', 'AN', 'POST', `/rest/v1/rpc/${name}`, r, '거부(2xx 아님)', !r.ok);
+  checkNobody('AN', name, r);
 }
 // A-X-05: 외부인이 실행할 수 있는 qz_ 함수가 허용한 3개뿐인지 (H-31, DESIGN 4.3·4.5 4번, E-01)
 // 함수 목록은 db/migrations/*.sql의 「create function public.qz_…」에서 읽음. 마이그레이션에 함수가 늘면 저절로 시험 대상이 됨
@@ -196,7 +210,7 @@ for (const alias of Object.keys(ACCOUNTS)) {
     continue;
   }
   log(`[LOGIN] ${alias}  POST /auth/v1/token?grant_type=password  → ${l.res.status} (본문은 찍지 않음: 토큰이 들어 있음)`);
-  await tableWrites(alias, l.token, l.userId);
+  await tableWrites(alias, l.token, l.userId, ACCOUNTS[alias].role);
   await commonReads(alias, l.token);
   p = '/rest/v1/qz_profiles?select=*';
   r = await req('GET', p, { token: l.token });
@@ -207,7 +221,7 @@ for (const alias of Object.keys(ACCOUNTS)) {
   check('A-X-04', alias, 'POST', '/rest/v1/rpc/qz_is_contest_owner', r, '200 false', r.status === 200 && r.json === false);
   for (const [name, args] of Object.entries(NOBODY_FUNCS)) {
     r = await rpc(name, args, l.token);
-    check('A-X-03', alias, 'POST', `/rest/v1/rpc/${name}`, r, '거부(2xx 아님)', !r.ok);
+    checkNobody(alias, name, r);
   }
 }
 
