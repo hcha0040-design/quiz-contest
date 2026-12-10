@@ -93,4 +93,5 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (③) 새 환경 변수를 코드가 읽게 하면, 푸시 **전에** 사용자에게 Vercel Production에 그 이름이 있는지 확인받음. 넣은 뒤에는 Redeploy해야 적용됨(E-03)
 - (③) 경로 검사는 글자로 하지 말고 앱 주소 기준 `new URL`로 해석해 origin을 비교함. 점 경로는 정리된 뒤 `//다른주소`가 됨(E-02). 시험은 그 함수까지 실제로 닿는지 먼저 봄(`code` 없는 콜백 요청은 닿지 않음)
 - (③) 라우트를 옮긴 뒤 `tsc`가 옛 `.next/types` 때문에 실패하면 `.next`를 지우고 다시 함. Node 26은 `.ts`를 그대로 불러오므로 `tests/unit/*.mjs`가 앱 함수를 바로 시험함
+- (③) 예외: Vercel의 `NEXT_PUBLIC_SUPABASE_URL`은 설정할 때 실수로 Sensitive로 잠갔음. 공개 값이고 앱 동작에 영향이 없어 그대로 둠(사용자 결정, 2026-12-10). 위 ② 규칙(공개 값은 풀어 둠)과 다른 유일한 항목
 - (③) `@supabase/ssr` 세션 쿠키는 설계상 HttpOnly가 아님(JavaScript로 읽힘). 사용자가 넣은 글은 React `{글}`로만 그리고 `dangerouslySetInnerHTML` 등을 쓰지 않음(A-S-04, A-S-11)
