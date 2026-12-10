@@ -81,3 +81,7 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (0단계) 데스크톱 앱은 `.mcp.json` 서버를 묻지 않고 불러옴. Supabase MCP 인증은 `/mcp` → `supabase` 서버 항목 → 「연결」로 함. 상태는 세션 커넥터 상태(`needs_auth`/`connected`)로 확인함
 - (0단계) Supabase MCP 도구는 호출마다 승인 창이 뜸(`.claude/settings.json`의 `ask` 규칙). `project_ref`로 묶여 도구에 프로젝트 고르는 칸이 없음
 - (0단계) Playwright MCP는 저장소 안에 `.playwright-mcp/`를 만듦. 커밋하지 않음(`.gitignore`)
+- (①) `execute_sql`은 마지막 문장의 결과만 돌려줌. 되돌리는 시험은 DO 블록 끝에서 `raise exception 'ROLLBACK-RESULT…'`로 결과를 내보냄(스킬 `supabase-rpc` 4장)
+- (①) `alter default privileges … in schema public revoke … on functions`로는 새 함수의 PUBLIC EXECUTE가 없어지지 않음. 스키마 없이 전역으로 회수해야 함(E-01, 0007)
+- (①) 대시보드 「Create new user」는 Before User Created 훅을 거치지 않음. PostgREST는 트리거 함수를 RPC로 내놓지 않아 404 PGRST202가 나옴(실행 권한은 카탈로그로 확인)
+- (①) Git Bash의 `TZ=Asia/Seoul date`는 UTC로 찍힘. 시험 원문의 시각은 UTC이므로 KST는 +9시간으로 적음. 공고 PDF는 `pdftotext -enc UTF-8`로 읽어야 한국어가 나옴
