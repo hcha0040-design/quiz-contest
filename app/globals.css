@@ -61,3 +61,8 @@ main {
   flex-direction: column;
   gap: 4px;
 }
+
+.login-form fieldset label {
+  flex-direction: row;
+  align-items: center;
+}

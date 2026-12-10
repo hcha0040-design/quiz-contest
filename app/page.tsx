@@ -43,7 +43,9 @@ export default async function Home() {
               <span>
                 {profile.display_name} ({profile.role === 'setter' ? '출제자' : '응시자'})
               </span>
-            ) : null}
+            ) : (
+              <Link href="/onboarding">역할 정하기</Link>
+            )}
             <form action={logout}>
               <button type="submit" data-testid="logout">
                 로그아웃
