@@ -89,3 +89,8 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (②) Next.js 16에서는 `middleware.ts`가 `proxy.ts`(함수 이름 `proxy`)로 바뀜. DB에서 읽는 화면은 `export const dynamic = 'force-dynamic'`을 둬야 빌드 때 굳지 않음
 - (②) Vercel 환경 변수의 자물쇠(Sensitive)는 Production·Preview에서만 켜짐. 공개 값(`NEXT_PUBLIC_…`)은 풀어 두고, 진짜 비밀 키는 잠금. `build-sha`는 「Automatically expose System Environment Variables」가 켜져 있어야 커밋 번호로 나옴
 - (②) Production 주소는 `https://quiz-contest-vert.vercel.app/`
+- (③) Supabase 대시보드에서 GitHub 공급자를 켠 뒤 **Save**를 눌러야 켜짐(안 누르면 400 「Unsupported provider」). GitHub 쪽 앱 설정의 콜백 칸(사용자 화면에서는 「Redirect URI」)에는 `https://<project_ref>.supabase.co/auth/v1/callback`을 넣음
+- (③) 새 환경 변수를 코드가 읽게 하면, 푸시 **전에** 사용자에게 Vercel Production에 그 이름이 있는지 확인받음. 넣은 뒤에는 Redeploy해야 적용됨(E-03)
+- (③) 경로 검사는 글자로 하지 말고 앱 주소 기준 `new URL`로 해석해 origin을 비교함. 점 경로는 정리된 뒤 `//다른주소`가 됨(E-02). 시험은 그 함수까지 실제로 닿는지 먼저 봄(`code` 없는 콜백 요청은 닿지 않음)
+- (③) 라우트를 옮긴 뒤 `tsc`가 옛 `.next/types` 때문에 실패하면 `.next`를 지우고 다시 함. Node 26은 `.ts`를 그대로 불러오므로 `tests/unit/*.mjs`가 앱 함수를 바로 시험함
+- (③) `@supabase/ssr` 세션 쿠키는 설계상 HttpOnly가 아님(JavaScript로 읽힘). 사용자가 넣은 글은 React `{글}`로만 그리고 `dangerouslySetInnerHTML` 등을 쓰지 않음(A-S-04, A-S-11)
