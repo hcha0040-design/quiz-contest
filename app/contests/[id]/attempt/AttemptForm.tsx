@@ -66,8 +66,26 @@ export default function AttemptForm({ contestId, attemptId, questions, deadline,
     let away = false;
     let unloading = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const markUnloading = () => {
+    let unloadTimer: ReturnType<typeof setTimeout> | null = null;
+    // beforeunload는 이동을 시작했다는 뜻일 뿐, 이동이 취소되면(내려받기 링크, 204 응답, Esc) 페이지가 그대로 남음
+    // 그래서 잠시(1초)만 「떠나는 중」으로 두고 되돌림. 실제로 떠나면 페이지가 없어져 이 타이머는 돌지 않음
+    // (security-reviewer ⑤ 지적 1: 고치기 전에는 한 번 켜지면 다시 꺼지지 않아 그 뒤 이탈을 세지 않았음)
+    const markLeaving = () => {
       unloading = true;
+      if (unloadTimer) clearTimeout(unloadTimer);
+      unloadTimer = setTimeout(() => {
+        unloadTimer = null;
+        unloading = false;
+      }, 1000);
+    };
+    // pagehide는 페이지를 정말 떠날 때 옴. 뒤로 가기 캐시에서 되살아나면(pageshow) 다시 셈
+    const markUnloading = () => {
+      if (unloadTimer) clearTimeout(unloadTimer);
+      unloadTimer = null;
+      unloading = true;
+    };
+    const onPageShow = () => {
+      unloading = false;
     };
     const goAway = () => {
       if (away || unloading || doneRef.current || timer) return;
@@ -87,15 +105,18 @@ export default function AttemptForm({ contestId, attemptId, questions, deadline,
       }
     };
     const onVisibility = () => (document.visibilityState === 'hidden' ? goAway() : comeBack());
-    window.addEventListener('beforeunload', markUnloading);
+    window.addEventListener('beforeunload', markLeaving);
     window.addEventListener('pagehide', markUnloading);
+    window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('blur', goAway);
     window.addEventListener('focus', comeBack);
     return () => {
       if (timer) clearTimeout(timer);
-      window.removeEventListener('beforeunload', markUnloading);
+      if (unloadTimer) clearTimeout(unloadTimer);
+      window.removeEventListener('beforeunload', markLeaving);
       window.removeEventListener('pagehide', markUnloading);
+      window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', goAway);
       window.removeEventListener('focus', comeBack);
