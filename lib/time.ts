@@ -36,6 +36,7 @@ export type ParsedTime = { ok: true; iso: string } | { ok: false; error: string 
 // - 2026-12-15T09:00:00+09:00   → 적힌 오프셋 그대로 (Z, ±HH:MM)
 // - 그 밖                        → 「막힘: 시각 형식이 올바르지 않습니다」
 // 달력에 없는 날짜(2월 30일 등)는 여기서도 막고, DB의 timestamptz 변환도 거부함
+// 연도 0000은 Postgres가 받지 않아 「실패」가 되므로 여기서 「막힘」으로 막음 (rules-checker ④ 지적 5)
 const RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})?$/;
 
 export function parseKstInput(text: string | null | undefined): ParsedTime {
@@ -45,7 +46,7 @@ export function parseKstInput(text: string | null | undefined): ParsedTime {
   const year = Number(y);
   const month = Number(mo);
   const day = Number(d);
-  if (month < 1 || month > 12 || Number(h) > 23 || Number(mi) > 59 || Number(s) > 59) {
+  if (year < 1 || month < 1 || month > 12 || Number(h) > 23 || Number(mi) > 59 || Number(s) > 59) {
     return { ok: false, error: BAD_TIME };
   }
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();

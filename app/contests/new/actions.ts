@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { parseKstInput } from '@/lib/time';
-import { blockedOr } from '@/lib/rpc-error';
+import { timeBlockedOr } from '@/lib/rpc-error';
 
 export type ContestFormState = { result: string } | null;
 
@@ -23,7 +23,7 @@ export async function createContest(_prev: ContestFormState, formData: FormData)
     p_ends_at: ends.iso,
   });
   if (error || typeof data !== 'string') {
-    return { result: blockedOr(error, '실패: 대회를 저장하지 못했습니다') };
+    return { result: timeBlockedOr(error, '실패: 대회를 저장하지 못했습니다') };
   }
   redirect(`/contests/${data}`);
 }

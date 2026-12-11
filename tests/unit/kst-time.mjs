@@ -73,6 +73,9 @@ check('KST-12', 'formatKst(UTC 15:30) → 다음 날 00:30', formatKst('2026-12-
 check('KST-13', '읽고 다시 보이면 입력한 한국 시각 그대로', formatKst(iso('2026-12-15T09:05')), '2026-12-15 09:05 KST');
 check('KST-14', 'toKstInputValue(UTC 00:00) → datetime-local 한국 값', toKstInputValue(new Date('2026-12-15T00:00:00Z')), '2026-12-15T09:00');
 check('KST-15', 'toKstInputValue → parseKstInput 왕복이 같은 순간', utc(toKstInputValue(new Date('2026-12-15T03:07:00Z'))), '2026-12-15T03:07:00.000Z');
+check('KST-16', '연도 0000(datetime-local) → 막힘', iso('0000-01-01T09:00'), BAD_TIME);
+check('KST-17', '연도 0000(+09:00 글) → 막힘', iso('0000-01-01T09:00:00+09:00'), BAD_TIME);
+check('KST-18', '연도 0001은 형식으로는 받음(시각 판정은 DB)', parseKstInput('0001-01-01T09:00').ok, true);
 
 log('');
 log(`소계(TZ=${process.env.TZ ?? '(정하지 않음)'}): 통과 ${pass}, 실패 ${fail}`);

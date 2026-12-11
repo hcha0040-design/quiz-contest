@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { parseKstInput } from '@/lib/time';
-import { blockedOr } from '@/lib/rpc-error';
+import { blockedOr, timeBlockedOr } from '@/lib/rpc-error';
 import { isUuid } from '@/lib/contest';
 
 export type ActionState = { result: string; ok?: boolean } | null;
@@ -26,7 +26,7 @@ export async function updateContest(contestId: string, _prev: ActionState, formD
     p_starts_at: starts.iso,
     p_ends_at: ends.iso,
   });
-  if (error) return { result: blockedOr(error, '실패: 대회를 고치지 못했습니다') };
+  if (error) return { result: timeBlockedOr(error, '실패: 대회를 고치지 못했습니다') };
   revalidatePath(`/contests/${contestId}`);
   return { result: '저장: 대회를 고쳤습니다' };
 }
@@ -63,7 +63,10 @@ export async function saveSource(contestId: string, _prev: ActionState, formData
 // 문항 양식의 값을 DB 함수 인자로 옮김. 검사(본문·선택지 4개·정답 1~4)는 DB 함수가 함
 function questionArgs(formData: FormData) {
   const correctText = String(formData.get('correct') ?? '').trim();
-  const correct = /^\d+$/.test(correctText) ? Number(correctText) : null;
+  // 숫자만 있어도 9자리를 넘으면 DB integer 범위를 넘어 「실패」가 되므로 0으로 보내, DB가 「막힘: 정답은 1~4…」로 막게 함
+  // (security-reviewer ④ 지적 8). 숫자가 아니면 null을 보내 같은 「막힘」이 됨. 범위 판정은 DB 함수가 함
+  const digits = /^\d+$/.test(correctText) ? correctText.replace(/^0+(?=\d)/, '') : null;
+  const correct = digits === null ? null : digits.length <= 9 ? Number(digits) : 0;
   return {
     p_body: String(formData.get('body') ?? ''),
     p_choices: [1, 2, 3, 4].map((n) => String(formData.get(`choice_${n}`) ?? '')),
