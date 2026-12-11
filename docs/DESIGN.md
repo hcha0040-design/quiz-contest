@@ -407,8 +407,8 @@ publishable 키와 자기 로그인 토큰만 있으면 누구나 Supabase의 �
 |---|---|---|---|---|
 | R-10 출제자만 개최 | `contest-new`는 출제자에게만 | `/contests/new`는 출제자만 | `qz_create_contest`가 role 검사 | |
 | R-11 시각 표시 KST | `Asia/Seoul`로 바꿔 「KST」를 붙여 보임 | 표시용 형식 함수 | — | 6장 |
-| R-12 시작 시각 ≥ 현재 분 | `datetime-local`의 `min`을 서버 시각의 현재 분으로 | 입력을 한국 시각으로 읽음(6장) | `qz_create_contest`·`qz_update_contest`가 `starts_at ≥ date_trunc('minute', now())` 검사 | D-Q3 |
-| R-13 길이 6분~24시간 | 안내 문구 | — | CHECK 제약 + 함수 검사 | |
+| R-12 시작 시각 ≥ 현재 분 | 브라우저 검사(`min`) 없음. 지난 시각도 서버로 보내고 막히면 `result`에 「막힘: …」(6.2) | 입력을 한국 시각으로 읽음(6장) | `qz_create_contest`·`qz_update_contest`가 `starts_at ≥ date_trunc('minute', now())` 검사 | D-Q3 |
+| R-13 길이 6분~24시간 | 안내 문구. 브라우저 검사 없음, 막히면 `result`에 「막힘: …」(6.2) | — | CHECK 제약 + 함수 검사 | |
 | R-14 한국 시각 입력 | — | `lib/time.ts`가 형식을 검사하고 `+09:00`으로 읽음 | `timestamptz`로 저장 | 6장 |
 | R-15, R-20a 시작 뒤 변경 금지, 대회 주인만 | 시작 뒤에는 수정 단추를 그리지 않음 | — | 모든 쓰기 함수가 `qz_is_contest_owner`와 `now() < starts_at` 검사 + 트리거 | E-2 |
 | R-16 시작 전 이름 수정·삭제 | 대회 주인에게 수정·삭제 | — | `qz_update_contest`, `qz_delete_contest` (문항·자료 CASCADE) | D-Q18, D-Q27 |
@@ -506,7 +506,10 @@ Vercel 서버의 시간대는 UTC이므로, 오프셋이 없는 `2026-12-15T09:0
 | 그 밖 | `12/15 9시` 등 | 「막힘: 시각 형식이 올바르지 않습니다」 |
 
 - 만든 ISO 문자열을 그대로 DB 함수에 넘기고, DB가 `timestamptz`로 바꿈. 달력에 없는 날짜(2월 30일 등)는 DB가 거부함
-- 개최 화면의 `contest-starts`·`contest-ends`는 `type="datetime-local"`로 둠. `min`과 기본값은 서버 시각(한국 시각)으로 채움
+- 개최 화면의 `contest-starts`·`contest-ends`는 `type="datetime-local"`로 둠. 기본값은 서버 시각(한국 시각)으로 채움(표시용)
+- 시각 칸과 대회 이름 칸에는 `min`·`required` 같은 **브라우저 검사를 두지 않음**(2026-12-11 사용자 결정). 지난 시작 시각(R-12)이나 6분~24시간 밖의 길이(R-13)도 서버까지 보내고, DB 함수가 막으면 `result`에 「막힘: …」을 보임 (R-70)
+  - 까닭: `min`이 있으면 지난 시각을 넣었을 때 브라우저가 요청을 보내지 않아 `result`가 뜨지 않음(④ 배포 앱 시험 C-04, 2026-12-11에 실제로 확인). 채점 프로그램이 지난 시각을 넣고 `result`의 「막힘」을 찾으면 통과하지 못함 〔2.6.6항 result 「막힘의 결과는 「막힘」으로 시작함」〕
+  - 판정은 어차피 DB의 `now()`로 하므로(6.1) 브라우저 검사는 막는 수단이 아님 (CLAUDE.md 2장 7번)
 
 ### 6.3 표시
 
