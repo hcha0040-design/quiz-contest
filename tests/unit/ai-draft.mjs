@@ -41,8 +41,12 @@ r = P(J({ questions: [Q(), Q(), Q(), Q(), Q()] }));
 check('F-01', '정상 5개', r.ok && r.questions.length === 5 && r.dropped === 0, show(r));
 r = P('```json\n' + J({ questions: [Q()] }) + '\n```');
 check('F-02', '``` 울타리를 뗌', r.ok && r.questions.length === 1, show(r));
-r = P('앞말 ' + J({ questions: [Q()] }));
-check('F-03', 'JSON 앞에 다른 글 → 실패', !r.ok, show(r));
+r = P('다음은 문항입니다.\n```json\n' + J({ questions: [Q(), Q()] }) + '\n```\n도움이 되었길 바랍니다.');
+check('F-03', 'JSON 앞뒤에 설명 글 → 첫 { 부터 마지막 } 까지 읽음', r.ok && r.questions.length === 2, show(r));
+r = P('만들 수 없습니다.');
+check('F-03a', '{ } 가 없음 → 실패', !r.ok, show(r));
+r = P(J({ questions: [Q()] }) + ' 참고 {끝}');
+check('F-03b', '뒤 설명 글에 } 가 있어 JSON이 깨짐 → 실패', !r.ok, show(r));
 r = P(J([Q()]));
 check('F-04', '맨 위가 배열 → 실패', !r.ok, show(r));
 r = P(J({ questions: [] }));
@@ -62,22 +66,27 @@ const bad = [
   ['선택지 3개', Q({ choices: ['가', '나', '다'] })],
   ['선택지 5개', Q({ choices: ['가', '나', '다', '라', '마'] })],
   ['선택지에 숫자', Q({ choices: ['가', '나', '다', 4] })],
+  ['선택지 빈 글', Q({ choices: ['가', '나', '다', '  '] })],
+  ['선택지 중복', Q({ choices: ['가', '나', '가', '라'] })],
+  ['선택지 앞뒤 공백만 다른 중복', Q({ choices: ['가', '나', ' 가 ', '라'] })],
   ['정답 0', Q({ correct_choice: 0 })],
   ['정답 5', Q({ correct_choice: 5 })],
   ['정답 2.5', Q({ correct_choice: 2.5 })],
   ['정답 글 "2"', Q({ correct_choice: '2' })],
   ['판단 기준 숫자', Q({ criterion: 1 })],
   ['근거 배열', Q({ evidence: ['a'] })],
+  ['근거 빈 글', Q({ evidence: ' \n ' })],
+  ['근거 없음', Q({ evidence: undefined })],
   ['문항이 글', '문항'],
 ];
 for (const [i, [name, q]] of bad.entries()) {
   r = P(J({ questions: [Q(), q] }));
-  check(`F-${String(9 + i).padStart(2, '0')}`, `문항 일부 틀림(${name}) → 그 문항만 버림`, r.ok && r.questions.length === 1 && r.dropped === 1, show(r));
+  check(`F-B${String(i + 1).padStart(2, '0')}`, `문항 일부 틀림(${name}) → 그 문항만 버림`, r.ok && r.questions.length === 1 && r.dropped === 1, show(r));
 }
 r = P(J({ questions: [Q({ body: '' }), Q({ correct_choice: 9 })] }));
 check('F-22', '모든 문항 틀림 → 실패(쓸 수 있는 문항 0개)', !r.ok, show(r));
-r = P(J({ questions: [Q({ criterion: undefined, evidence: null })] }));
-check('F-23', '판단 기준·근거 없음 → 빈 글', r.ok && r.questions[0].criterion === '' && r.questions[0].evidence === '', show(r));
+r = P(J({ questions: [Q({ criterion: undefined }), Q({ criterion: null })] }));
+check('F-23', '판단 기준 없음 → 빈 글로 둠', r.ok && r.questions.length === 2 && r.questions.every((q) => q.criterion === ''), show(r));
 
 // ---------- 2. 호출과 다시 시도 ----------
 const KEY = '시험-키';

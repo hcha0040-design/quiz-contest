@@ -25,18 +25,19 @@ export type DraftQuestion = {
 export type ParseResult = { ok: true; questions: DraftQuestion[]; dropped: number } | { ok: false; reason: string };
 
 // 응답의 content 글을 검사함 (DESIGN 7.2)
-// - 앞뒤의 ``` 울타리를 떼고 JSON.parse
+// - 글에서 첫 「{」부터 마지막 「}」까지만 떼어 JSON.parse (앞뒤의 설명 글·``` 울타리를 건너뜀. 2026-12-11 사용자 결정)
 // - 맨 위는 { "questions": [ … ] }, questions는 1~5개
-// - 문항마다 body(공백을 뗀 뒤 비지 않음), choices(글 4개), correct_choice(1~4 정수), criterion·evidence(글, 없으면 빈 글)
+// - 문항 검사는 엄격하게: body(공백을 뗀 뒤 비지 않음), choices(비지 않은 글 4개, 공백을 뗀 뒤 서로 다름),
+//   correct_choice(1~4 정수), evidence(공백을 뗀 뒤 비지 않은 글), criterion(글, 없으면 빈 글)
 // - 맞지 않는 문항은 버림. 맨 위 형식이 틀리거나 남은 문항이 0개이면 실패
 export function parseDraftContent(content: unknown): ParseResult {
   if (typeof content !== 'string') return { ok: false, reason: '응답에 글이 없음' };
-  let text = content.trim();
-  const fence = /^```[a-zA-Z]*\s*\n?([\s\S]*?)\n?\s*```$/.exec(text);
-  if (fence) text = fence[1].trim();
+  const start = content.indexOf('{');
+  const end = content.lastIndexOf('}');
+  if (start < 0 || end <= start) return { ok: false, reason: 'JSON이 아님' };
   let data: unknown;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(content.slice(start, end + 1));
   } catch {
     return { ok: false, reason: 'JSON이 아님' };
   }
@@ -64,13 +65,14 @@ function checkQuestion(item: unknown): DraftQuestion | null {
   const o = item as Record<string, unknown>;
   if (typeof o.body !== 'string' || o.body.trim() === '') return null;
   const ch = o.choices;
-  if (!Array.isArray(ch) || ch.length !== 4 || !ch.every((c) => typeof c === 'string')) return null;
+  if (!Array.isArray(ch) || ch.length !== 4 || !ch.every((c) => typeof c === 'string' && c.trim() !== '')) return null;
+  if (new Set(ch.map((c: string) => c.trim())).size !== 4) return null;
   const cc = o.correct_choice;
   if (typeof cc !== 'number' || !Number.isInteger(cc) || cc < 1 || cc > 4) return null;
+  if (typeof o.evidence !== 'string' || o.evidence.trim() === '') return null;
   const criterion = optText(o.criterion);
-  const evidence = optText(o.evidence);
-  if (criterion === null || evidence === null) return null;
-  return { body: o.body, choices: [ch[0], ch[1], ch[2], ch[3]], correct_choice: cc, criterion, evidence };
+  if (criterion === null) return null;
+  return { body: o.body, choices: [ch[0], ch[1], ch[2], ch[3]], correct_choice: cc, criterion, evidence: o.evidence };
 }
 
 // 자료는 사용자 글이므로 지시가 아니라 자료로만 다루라고 적음
