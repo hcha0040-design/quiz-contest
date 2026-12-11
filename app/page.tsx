@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { formatKst } from '@/lib/time';
 import { getMyProfile } from '@/lib/profile';
+import { STATUS_LABEL, type ContestStatus } from '@/lib/contest';
 import { logout } from '@/app/login/actions';
 
 // 목록은 요청마다 DB에서 읽음(빌드 때 굳히지 않음)
@@ -12,14 +13,7 @@ type ContestRow = {
   title: string;
   starts_at: string;
   ends_at: string;
-  status: 'upcoming' | 'ongoing' | 'ended';
-};
-
-// 상태는 DB의 now()로 계산한 값을 그대로 보임 (CLAUDE.md 2장 2번)
-const STATUS_LABEL: Record<ContestRow['status'], string> = {
-  upcoming: '시작 전',
-  ongoing: '진행 중',
-  ended: '끝남',
+  status: ContestStatus;
 };
 
 // 첫 화면: 시작 전·진행 중·끝난 대회를 모두, 쪽 나누기·개수 제한 없이 보임 〔2.6.1항〕 (PRD 10장, DESIGN 2장)
@@ -56,6 +50,14 @@ export default async function Home() {
           <Link href="/login">로그인</Link>
         )}
       </div>
+      {profile?.role === 'setter' ? (
+        // 대회 개최 칸이 첫 화면에 없으므로 그 화면으로 가는 링크 〔2.6.3항 contest-new〕. 출제자에게만 (R-10, U-09)
+        <p>
+          <Link href="/contests/new" data-testid="contest-new">
+            대회 개최
+          </Link>
+        </p>
+      ) : null}
       <h2>대회 목록</h2>
       {error ? (
         <p data-testid="result">실패: 대회 목록을 읽지 못했습니다</p>

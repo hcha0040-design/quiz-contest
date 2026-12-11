@@ -66,3 +66,25 @@ main {
   flex-direction: row;
   align-items: center;
 }
+
+.box {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 16px 0;
+}
+
+.info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.info dt {
+  color: #555;
+}
+
+.info dd {
+  margin: 0;
+}
