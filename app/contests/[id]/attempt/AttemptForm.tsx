@@ -1,0 +1,138 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { saveResponse, submitAttempt } from './actions';
+
+export type AttemptQuestion = {
+  question_id: string;
+  position: number;
+  body: string;
+  choices: { no: number; text: string }[]; // 배열 순서 = 화면 순서, no = 섞기 전 번호 (R-39)
+  my_choice: number | null;
+};
+
+type Props = {
+  contestId: string;
+  attemptId: string;
+  questions: AttemptQuestion[];
+  deadline: string;
+  serverNow: string;
+  leaveCount: number;
+  submitted: boolean;
+};
+
+function remainText(ms: number): string {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초`;
+}
+
+// 응시 화면의 문항·선택지·제출 (DESIGN 2.2)
+// - 문항 전체를 한 화면에, 저장된 섞인 순서대로 (R-33, R-39) 〔2.6.6항 attempt-question, answer-choice〕
+// - 고를 때마다 서버에 저장 (R-33a). 5분이 지나도 제출 전이면 고르고 낼 수 있음 (R-37b)
+// - 남은 시간은 서버 시각에서 시작해 브라우저는 표시만 줄임. 0이 되어도 자동 제출하지 않음 (R-37a)
+// - submit-answers는 확인 창 없이 바로 제출, 화면의 답 전체를 보냄 (R-44)
+export default function AttemptForm({ contestId, attemptId, questions, deadline, serverNow, leaveCount, submitted }: Props) {
+  const [answers, setAnswers] = useState<Record<string, number>>(() => {
+    const init: Record<string, number> = {};
+    for (const q of questions) if (q.my_choice) init[q.question_id] = q.my_choice;
+    return init;
+  });
+  const [result, setResult] = useState<string | null>(submitted ? '막힘: 이미 제출했습니다' : null);
+  const [done, setDone] = useState(submitted);
+  const doneRef = useRef(submitted);
+  // 답 저장과 제출을 따로 둠: 저장 중이어도 제출 단추를 막지 않음 (R-44)
+  const [, startSave] = useTransition();
+  const [submitting, startSubmit] = useTransition();
+
+  // 서버 시각과 브라우저 시각의 차이를 처음 한 번 구해, 남은 시간을 서버 시각 기준으로 셈 (H-05: 표시에만 씀)
+  const [remainMs, setRemainMs] = useState(() => new Date(deadline).getTime() - new Date(serverNow).getTime());
+  useEffect(() => {
+    const offset = new Date(serverNow).getTime() - Date.now();
+    const tick = () => setRemainMs(new Date(deadline).getTime() - (Date.now() + offset));
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [deadline, serverNow]);
+
+  const unanswered = questions.filter((q) => !answers[q.question_id]).length;
+
+  function choose(questionId: string, no: number) {
+    if (done) return;
+    setAnswers((prev) => ({ ...prev, [questionId]: no }));
+    setResult(null);
+    startSave(async () => {
+      const r = await saveResponse(attemptId, questionId, no);
+      // 제출 결과를 저장 실패 글로 덮지 않음
+      if (!r.ok && !doneRef.current) setResult(r.result);
+    });
+  }
+
+  function submit() {
+    if (done || submitting) return;
+    setResult(null); // 누른 그때 이전 결과를 지움 (E-06)
+    const list = questions.map((q) => ({ question_id: q.question_id, choice: answers[q.question_id] ?? null }));
+    startSubmit(async () => {
+      const r = await submitAttempt(contestId, attemptId, list);
+      if (r.ok) doneRef.current = true;
+      setResult(r.result);
+      if (r.ok) setDone(true);
+    });
+  }
+
+  return (
+    <>
+      <div>
+        {result ? (
+          <p data-testid="result" role="status" className="result-bar">
+            {result}
+          </p>
+        ) : null}
+        {done ? (
+          <p>
+            <Link href={`/contests/${contestId}`}>대회 화면으로 가기</Link>
+          </p>
+        ) : null}
+      </div>
+
+      {!done ? (
+        <section className="box attempt-status">
+          <p>
+            {remainMs > 0
+              ? `남은 시간: ${remainText(remainMs)}`
+              : '제한 시간이 지났습니다. 지금 내면 지각(0점)으로 처리됩니다.'}
+          </p>
+          <p>답하지 않은 문항 {unanswered}개</p>
+          <p>응시 화면을 {leaveCount}번 벗어났습니다. 이 횟수는 출제자에게 보입니다.</p>
+        </section>
+      ) : null}
+
+      {questions.map((q) => (
+        <section key={q.question_id} data-testid="attempt-question" className="box">
+          <p className="question-body">
+            {q.position}. {q.body}
+          </p>
+          {q.choices.map((ch) => (
+            <label key={ch.no} data-testid="answer-choice" className="choice">
+              <input
+                type="radio"
+                name={`q-${q.question_id}`}
+                value={ch.no}
+                checked={answers[q.question_id] === ch.no}
+                disabled={done}
+                onChange={() => choose(q.question_id, ch.no)}
+              />{' '}
+              {ch.text}
+            </label>
+          ))}
+        </section>
+      ))}
+
+      {!done ? (
+        <button type="button" data-testid="submit-answers" disabled={submitting} onClick={submit}>
+          답안 제출
+        </button>
+      ) : null}
+    </>
+  );
+}

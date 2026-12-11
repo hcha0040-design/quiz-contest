@@ -156,3 +156,8 @@ main {
   border-radius: 6px;
   background: #fffbe6;
 }
+
+/* 응시 화면 (DESIGN 2.2) */
+.attempt-status { position: sticky; top: 0; z-index: 1; background: #fff; }
+.choice { display: block; margin: 4px 0; cursor: pointer; }
+.question-body { white-space: pre-wrap; }
