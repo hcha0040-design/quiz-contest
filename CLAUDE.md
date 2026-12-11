@@ -106,3 +106,8 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (⑤) 화면 위쪽에 고정(sticky)한 칸은 채점 프로그램의 클릭을 가로챌 수 있음. 누를 것이 많은 화면에는 쓰지 않음(E-09)
 - (⑤) `beforeunload`는 이동이 취소될 수 있으므로 「떠나는 중」 표시는 잠시만 둠. 정말 떠날 때는 `pagehide`(E-07)
 - (⑤) 이중 잠금 트리거는 UPDATE·DELETE만이 아니라 INSERT 모양도 막아야 함(제출된 응시를 바로 넣기, E-08)
+- (⑥) `import 'server-only'`가 있는 파일은 `node --conditions=react-server`로 불러야 단위 시험이 됨. fetch·시계·환경 변수를 인자로 바꿔 넣게 만들면 실패 경로를 OpenRouter 없이 시험함
+- (⑥) Vercel 환경 변수는 값을 바꾼 **뒤에 만든** Production 배포에만 적용됨. 적용 여부는 Vercel 로그의 `[ai] 기본 모델 <이름>` 줄로 확인함(1번째 Redeploy가 옛 값이었음)
+- (⑥) OpenRouter 무료 모델은 HTTP 429(한도)가 잦음. 후보는 `tests/ai-models.mjs`로 1번씩 불러 비교하고, 형식은 첫 `{`부터 마지막 `}`까지 떼어 읽음
+- (⑥) 빈 글 판정을 서버 코드에서 다시 하지 말고 DB(`qz_norm_text`)에 맡김. JS `trim()`은 폭 없는 글자를 남김(E-10, E-04와 같은 종류)
+- (⑥) Playwright MCP `browser_run_code_unsafe` 안에서는 `import`·`require`로 파일을 읽을 수 없음. 시험 자료는 코드 안에서 만듦
