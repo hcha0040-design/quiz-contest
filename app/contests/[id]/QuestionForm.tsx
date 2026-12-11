@@ -1,8 +1,8 @@
 'use client';
 
-import { useTransition, type FormEvent } from 'react';
+import { type FormEvent } from 'react';
 import { addQuestion } from './actions';
-import { useRunWithResult } from './ResultArea';
+import { useResultAction } from './ResultArea';
 
 // 새 문항 양식 (대회 주인, 시작 전) 〔2.6.4항〕〔2.6.5항〕〔2.6.10항〕 (DESIGN 2.1, DQ-9)
 // - 대회 화면에 1개만 두고, 칸 7가지(본문, 선택지 4개, 정답, 판단 기준, 근거 문장, 근거의 출처)가 처음부터 모두 보임. 접거나 나누지 않음
@@ -10,17 +10,18 @@ import { useRunWithResult } from './ResultArea';
 // - 저장되면 칸을 비우고, 막히면 넣은 값을 그대로 둠
 // - 결과는 화면의 result 하나에 보임 (ResultArea)
 export default function QuestionForm({ contestId }: { contestId: string }) {
-  const run = useRunWithResult();
-  const [pending, startTransition] = useTransition();
+  const [pending, start] = useResultAction();
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
-    startTransition(async () => {
-      const r = await run(() => addQuestion(contestId, null, fd));
-      if (r?.ok) form.reset();
-    });
+    start(
+      () => addQuestion(contestId, null, fd),
+      (r) => {
+        if (r?.ok) form.reset();
+      },
+    );
   }
 
   return (

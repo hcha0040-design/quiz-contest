@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { approveQuestion, deleteQuestion, updateQuestion } from './actions';
 import type { QuestionRow } from '@/lib/contest';
 import QuestionText from './QuestionText';
-import { useRunWithResult } from './ResultArea';
+import { useResultAction } from './ResultArea';
 
 // 초안 카드: 카드 1개에 초안 1개 〔2.6.10항 「초안은 본문 글과 question-approve가 같은 카드 안」 · 12-04 더함〕 (DESIGN 2.1, DQ-9)
 // - 본문은 글자로 보임(입력 칸 값으로만 두지 않음). 펼쳐 고치는 동안에도 본문 글은 카드에 그대로 보임
@@ -13,23 +13,22 @@ import { useRunWithResult } from './ResultArea';
 // - 결과는 카드가 아니라 화면의 result 하나에 보임 (ResultArea)
 export default function DraftCard({ contestId, q, editable }: { contestId: string; q: QuestionRow; editable: boolean }) {
   const [open, setOpen] = useState(false);
-  const run = useRunWithResult();
-  const [pending, startTransition] = useTransition();
+  const [pending, start] = useResultAction();
 
   function onEdit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    startTransition(async () => {
-      const r = await run(() => updateQuestion(contestId, q.id, null, fd));
-      if (r?.ok) setOpen(false);
-    });
+    start(
+      () => updateQuestion(contestId, q.id, null, fd),
+      (r) => {
+        if (r?.ok) setOpen(false);
+      },
+    );
   }
 
   function onDelete() {
     if (!window.confirm('이 초안을 지울까요?')) return;
-    startTransition(async () => {
-      await run(() => deleteQuestion(contestId, q.id));
-    });
+    start(() => deleteQuestion(contestId, q.id));
   }
 
   return (
@@ -43,11 +42,7 @@ export default function DraftCard({ contestId, q, editable }: { contestId: strin
             type="button"
             data-testid="question-approve"
             disabled={pending}
-            onClick={() =>
-              startTransition(async () => {
-                await run(() => approveQuestion(contestId, q.id));
-              })
-            }
+            onClick={() => start(() => approveQuestion(contestId, q.id))}
           >
             승인
           </button>

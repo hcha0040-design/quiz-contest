@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { saveSource } from './actions';
-import { useRunWithResult } from './ResultArea';
+import { useResultAction } from './ResultArea';
 
 // 자료 구역 (대회 주인) 〔2.6.4항 source-text, source-save, ai-draft〕 (DESIGN 2.1)
 // - 시작 전에는 고칠 수 있고, 시작 뒤에는 읽기만 (D-Q10). 시작 뒤 저장은 DB 함수도 막음 (R-15)
@@ -11,15 +11,12 @@ import { useRunWithResult } from './ResultArea';
 // - 결과는 화면의 result 하나에 보임 (ResultArea)
 export default function SourceSection({ contestId, initialText, editable }: { contestId: string; initialText: string; editable: boolean }) {
   const [text, setText] = useState(initialText);
-  const run = useRunWithResult();
-  const [pending, startTransition] = useTransition();
+  const [pending, start] = useResultAction();
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    startTransition(async () => {
-      await run(() => saveSource(contestId, null, fd));
-    });
+    start(() => saveSource(contestId, null, fd));
   }
 
   return (
