@@ -12,6 +12,8 @@ import ApprovedCard from './ApprovedCard';
 import { ResultArea } from './ResultArea';
 import StartAttempt from './StartAttempt';
 import MyAnswers, { type MyAnswersData } from './MyAnswers';
+import Leaderboard, { type LeaderboardRow } from './Leaderboard';
+import AttemptList, { type AttemptListRow } from './AttemptList';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +38,14 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const c = data as ContestDetail;
   const ownerBeforeStart = c.is_owner && c.status === 'upcoming';
+
+  // 순위표: 누구나(외부인 포함) 항상 (R-57, R-58). 응시 목록: 대회 주인만 (R-42)
+  const [lb, al] = await Promise.all([
+    supabase.rpc('qz_get_leaderboard', { p_contest_id: c.id }),
+    c.is_owner ? supabase.rpc('qz_get_attempt_list', { p_contest_id: c.id }) : Promise.resolve(null),
+  ]);
+  const leaderboard = (lb.data ?? []) as LeaderboardRow[];
+  const attemptList = al ? ((al.data ?? []) as AttemptListRow[]) : null;
 
   // 응시자 구역 (DESIGN 2.1). 역할은 자기 프로필(RLS: 자기 행만), 응시 상태는 qz_get_contest가 auth.uid()로 찾은 값
   const {
@@ -86,6 +96,8 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
         </dl>
       </section>
 
+      {lb.error ? <p>순위표를 읽지 못했습니다.</p> : <Leaderboard rows={leaderboard} />}
+
       {/* 주인·응시자 구역의 결과는 ResultArea가 보이는 result 하나에 모음 (rules-checker ④ 지적 1) */}
       <ResultArea>
         {canStart ? <StartAttempt contestId={c.id} /> : null}
@@ -105,6 +117,8 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
             endsValue={toKstInputValue(new Date(c.ends_at))}
           />
         ) : null}
+
+        {attemptList ? <AttemptList rows={attemptList} /> : null}
 
         {c.is_owner ? <SourceSection contestId={c.id} initialText={sourceText} editable={ownerBeforeStart} /> : null}
 

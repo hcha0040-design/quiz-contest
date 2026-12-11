@@ -161,3 +161,7 @@ main {
 .attempt-status { position: sticky; top: 0; z-index: 1; background: #fff; }
 .choice { display: block; margin: 4px 0; cursor: pointer; }
 .question-body { white-space: pre-wrap; }
+
+/* 순위표·응시 목록 (DESIGN 2.1) */
+.table { border-collapse: collapse; width: 100%; }
+.table th, .table td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
