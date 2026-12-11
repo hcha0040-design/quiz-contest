@@ -46,3 +46,13 @@ export async function submitAttempt(
     ok: true,
   };
 }
+
+// 이탈 기록 (R-40, R-40a, DESIGN 2.3). 브라우저는 「벗어났다」만 알리고, 횟수는 DB가 1 더한 값을 돌려줌 (R-41)
+// 본인·제출 전 검사는 qz_record_leave가 함 (H-12)
+export async function recordLeave(attemptId: string): Promise<{ count: number | null }> {
+  if (!isUuid(attemptId)) return { count: null };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('qz_record_leave', { p_attempt_id: attemptId });
+  if (error || typeof data !== 'number') return { count: null };
+  return { count: data };
+}
