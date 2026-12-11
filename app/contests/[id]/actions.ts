@@ -39,3 +39,23 @@ export async function deleteContest(contestId: string, _prev: ActionState, _form
   if (error) return { result: blockedOr(error, '실패: 대회를 지우지 못했습니다') };
   redirect('/');
 }
+
+// 자료 저장: 대회 주인, 시작 전, 20,000자 이하 (R-29, D-Q10) 〔2.5절 3번〕〔2.6.4항 source-save〕
+// 근거가 새 자료에 없어진 승인 문항은 DB 함수가 초안으로 되돌리고 그 개수를 돌려줌
+export async function saveSource(contestId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!isUuid(contestId)) return { result: NO_CONTEST };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('qz_save_source', {
+    p_contest_id: contestId,
+    p_text: String(formData.get('source_text') ?? ''),
+  });
+  if (error) return { result: blockedOr(error, '실패: 자료를 저장하지 못했습니다') };
+  revalidatePath(`/contests/${contestId}`);
+  const reverted = Number((data as { reverted?: number } | null)?.reverted ?? 0);
+  return {
+    result:
+      reverted > 0
+        ? `저장: 자료를 저장했습니다. 근거가 자료에 없어진 승인 문항 ${reverted}개를 초안으로 되돌렸습니다`
+        : '저장: 자료를 저장했습니다',
+  };
+}

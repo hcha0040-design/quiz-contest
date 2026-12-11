@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { formatKst, toKstInputValue } from '@/lib/time';
 import { STATUS_LABEL, isUuid, type ContestDetail } from '@/lib/contest';
 import ContestOwnerForms from './ContestOwnerForms';
+import SourceSection from './SourceSection';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,13 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const c = data as ContestDetail;
   const ownerBeforeStart = c.is_owner && c.status === 'upcoming';
+
+  // 대회 주인만: 자료. RLS가 주인에게만 행을 돌려줌 (DESIGN 4.2, H-03). 주인이 아니면 읽지 않음
+  let sourceText = '';
+  if (c.is_owner) {
+    const src = await supabase.from('qz_contest_sources').select('source_text').eq('contest_id', c.id).maybeSingle();
+    sourceText = src.data?.source_text ?? '';
+  }
 
   return (
     <>
@@ -54,6 +62,8 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
           endsValue={toKstInputValue(new Date(c.ends_at))}
         />
       ) : null}
+
+      {c.is_owner ? <SourceSection contestId={c.id} initialText={sourceText} editable={ownerBeforeStart} /> : null}
     </>
   );
 }

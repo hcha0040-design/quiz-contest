@@ -88,3 +88,29 @@ main {
 .info dd {
   margin: 0;
 }
+
+.wide-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wide-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.source-view {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f7f7f7;
+  padding: 8px;
+  margin: 0;
+}
