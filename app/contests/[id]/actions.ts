@@ -128,3 +128,13 @@ export async function unapproveQuestion(contestId: string, questionId: string): 
   revalidatePath(`/contests/${contestId}`);
   return { result: '저장: 승인을 취소했습니다. 초안으로 돌아갔습니다', ok: true };
 }
+
+// 응시 시작: 응시자, 진행 중, 승인 문항 5~20개, 이 대회 응시 없음 (R-31, R-32, R-07, H-07, H-17) 〔2.2절 3번·4번〕
+// 검사와 문항·선택지 섞기는 DB 함수 qz_start_attempt가 함. 화면이 단추를 숨긴 것은 안내일 뿐임
+export async function startAttempt(contestId: string): Promise<ActionState> {
+  if (!isUuid(contestId)) return { result: NO_CONTEST };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('qz_start_attempt', { p_contest_id: contestId });
+  if (error) return { result: blockedOr(error, '실패: 응시를 시작하지 못했습니다') };
+  redirect(`/contests/${contestId}/attempt`);
+}

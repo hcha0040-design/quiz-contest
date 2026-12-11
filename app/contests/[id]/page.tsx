@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getMyProfile } from '@/lib/profile';
 import { formatKst, toKstInputValue } from '@/lib/time';
 import { QUESTION_COLUMNS, STATUS_LABEL, isUuid, type ContestDetail, type QuestionRow } from '@/lib/contest';
 import ContestOwnerForms from './ContestOwnerForms';
@@ -9,6 +10,7 @@ import QuestionForm from './QuestionForm';
 import DraftCard from './DraftCard';
 import ApprovedCard from './ApprovedCard';
 import { ResultArea } from './ResultArea';
+import StartAttempt from './StartAttempt';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +35,17 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const c = data as ContestDetail;
   const ownerBeforeStart = c.is_owner && c.status === 'upcoming';
+
+  // 응시자 구역 (DESIGN 2.1). 역할은 자기 프로필(RLS: 자기 행만), 응시 상태는 qz_get_contest가 auth.uid()로 찾은 값
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const profile = user ? await getMyProfile(supabase, user.id) : null;
+  const isPlayer = profile?.role === 'player';
+  // 응시 시작 단추: 진행 중, 승인 문항 5~20개(startable), 이 대회 응시 없음 (R-31, R-32)
+  const canStart = isPlayer && c.startable && !c.my_attempt;
+  // 이어 풀기: 응시를 시작했고 아직 내지 않음. start-attempt 표지를 붙이지 않음 (R-34)
+  const canResume = isPlayer && !!c.my_attempt && !c.my_attempt.submitted_at;
 
   // 대회 주인만: 자료. RLS가 주인에게만 행을 돌려줌 (DESIGN 4.2, H-03). 주인이 아니면 읽지 않음
   // 문항(정답 포함)도 대회 주인에게만. 주인이 아니면 읽지 않고, RLS도 주인이 아니면 0행을 돌려줌 (R-04, R-67, H-01)
@@ -66,8 +79,16 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
         </dl>
       </section>
 
-      {/* 주인 구역의 결과는 ResultArea가 보이는 result 하나에 모음 (rules-checker ④ 지적 1) */}
+      {/* 주인·응시자 구역의 결과는 ResultArea가 보이는 result 하나에 모음 (rules-checker ④ 지적 1) */}
       <ResultArea>
+        {canStart ? <StartAttempt contestId={c.id} /> : null}
+        {canResume ? (
+          <section className="box">
+            <Link href={`/contests/${c.id}/attempt`}>이어 풀기</Link>
+            <p>응시를 시작했고 아직 제출하지 않았습니다.</p>
+          </section>
+        ) : null}
+
         {ownerBeforeStart ? (
           <ContestOwnerForms
             contestId={c.id}
