@@ -111,3 +111,4 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (⑥) OpenRouter 무료 모델은 HTTP 429(한도)가 잦음. 후보는 `tests/ai-models.mjs`로 1번씩 불러 비교하고, 형식은 첫 `{`부터 마지막 `}`까지 떼어 읽음
 - (⑥) 빈 글 판정을 서버 코드에서 다시 하지 말고 DB(`qz_norm_text`)에 맡김. JS `trim()`은 폭 없는 글자를 남김(E-10, E-04와 같은 종류)
 - (⑥) Playwright MCP `browser_run_code_unsafe` 안에서는 `import`·`require`로 파일을 읽을 수 없음. 시험 자료는 코드 안에서 만듦
+- (⑥) 키 검사는 건수를 출력만 하지 말고 커밋을 막아야 함: `n=$(git diff --cached | grep -cE '<키 목록>'); [ "$n" = 0 ] || { echo "키 검사 $n건, 커밋 안 함"; exit 1; }` 뒤에 `git commit`. 출력만 하고 `&&`로 이은 탓에 1건이 나와도 커밋·푸시됨(E-11)
