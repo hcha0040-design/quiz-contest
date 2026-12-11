@@ -7,6 +7,7 @@ import ContestOwnerForms from './ContestOwnerForms';
 import SourceSection from './SourceSection';
 import QuestionForm from './QuestionForm';
 import DraftCard from './DraftCard';
+import ApprovedCard from './ApprovedCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +46,7 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
     questions = (qs.data ?? []) as QuestionRow[];
   }
   const drafts = questions.filter((q) => !q.approved);
+  const approved = questions.filter((q) => q.approved);
 
   return (
     <>
@@ -82,6 +84,17 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
           {drafts.length === 0 ? <p>초안이 없습니다.</p> : null}
           {drafts.map((q) => (
             <DraftCard key={q.id} contestId={c.id} q={q} editable={ownerBeforeStart} />
+          ))}
+        </section>
+      ) : null}
+
+      {c.is_owner ? (
+        <section className="box">
+          {/* 응시하려면 승인 문항 5~20개 (R-31, R-31a). 개수는 DB가 센 값 */}
+          <h2>승인 문항 ({c.approved_count ?? approved.length}개, 응시 시작에 5~20개 필요)</h2>
+          {approved.length === 0 ? <p>승인한 문항이 없습니다.</p> : null}
+          {approved.map((q) => (
+            <ApprovedCard key={q.id} contestId={c.id} q={q} editable={ownerBeforeStart} />
           ))}
         </section>
       ) : null}

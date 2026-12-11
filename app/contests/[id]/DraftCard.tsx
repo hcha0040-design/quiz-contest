@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition, type FormEvent } from 'react';
-import { deleteQuestion, updateQuestion, type ActionState } from './actions';
+import { approveQuestion, deleteQuestion, updateQuestion, type ActionState } from './actions';
 import type { QuestionRow } from '@/lib/contest';
 import QuestionText from './QuestionText';
 
@@ -35,6 +35,15 @@ export default function DraftCard({ contestId, q, editable }: { contestId: strin
       <QuestionText q={q} />
       {editable ? (
         <div className="row">
+          {/* 초안마다 1개, 본문 글과 같은 카드 안 〔2.6.5항 question-approve〕〔2.6.10항〕. 승인 조건은 DB 함수가 검사함 (R-25a~d) */}
+          <button
+            type="button"
+            data-testid="question-approve"
+            disabled={pending}
+            onClick={() => startTransition(async () => setState(await approveQuestion(contestId, q.id)))}
+          >
+            승인
+          </button>
           <button type="button" onClick={() => setOpen((v) => !v)} disabled={pending}>
             {open ? '고치기 닫기' : '고치기'}
           </button>

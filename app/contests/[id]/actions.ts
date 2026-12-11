@@ -104,3 +104,24 @@ export async function deleteQuestion(contestId: string, questionId: string): Pro
   revalidatePath(`/contests/${contestId}`);
   return { result: '저장: 초안을 지웠습니다', ok: true };
 }
+
+// 승인: 대회 주인, 시작 전, 초안, 승인 조건 4가지(최상급→판단 기준, 근거가 자료에 그대로, 근거의 출처, 선택지 4개 서로 다름)와
+// 20개 상한을 DB 함수가 검사함 (R-25a~d, R-31a, H-16) 〔2.5절 3번〕〔2.6.5항〕
+export async function approveQuestion(contestId: string, questionId: string): Promise<ActionState> {
+  if (!isUuid(contestId) || !isUuid(questionId)) return { result: '막힘: 문항이 없습니다' };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('qz_approve_question', { p_question_id: questionId });
+  if (error) return { result: blockedOr(error, '실패: 승인하지 못했습니다') };
+  revalidatePath(`/contests/${contestId}`);
+  return { result: '저장: 승인했습니다', ok: true };
+}
+
+// 승인 취소: 대회 주인, 시작 전, 승인 문항 (R-27, R-27a, D-Q9)
+export async function unapproveQuestion(contestId: string, questionId: string): Promise<ActionState> {
+  if (!isUuid(contestId) || !isUuid(questionId)) return { result: '막힘: 문항이 없습니다' };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('qz_unapprove_question', { p_question_id: questionId });
+  if (error) return { result: blockedOr(error, '실패: 승인을 취소하지 못했습니다') };
+  revalidatePath(`/contests/${contestId}`);
+  return { result: '저장: 승인을 취소했습니다. 초안으로 돌아갔습니다', ok: true };
+}
