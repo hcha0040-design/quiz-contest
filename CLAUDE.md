@@ -14,7 +14,7 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 ## 2. 브라우저 값을 믿지 않음 (DESIGN 0장) 〔1.2절 「앱은 허점이 없어야」 불릿〕〔2.4절〕
 
 1. **판정은 DB가 함.** 정답 판정, 점수, 지각 여부, 승인 가능 여부, 응시 가능 여부는 DB 함수가 DB에 있는 값으로 계산함. 브라우저가 보낸 점수·정오·시각·횟수는 받지 않음
-2. **시각은 Postgres `now()` 하나만 씀.** 브라우저 시각과 서버의 `Date.now()`는 화면 표시에만 씀
+2. **판정에 쓰는 시각은 Postgres `now()` 하나뿐임.** 브라우저 시각과 서버의 `Date.now()`는 화면 표시와, AI 초안 호출의 시간 제한(호출 25초, 55초 마감) 계산에만 씀(DESIGN 7.3). 응시 가능·지각·수정 금지·정답 공개 같은 판정에는 쓰지 않음
 3. **사용자는 토큰으로만 알아냄.** 사용자 id는 `auth.uid()`, 역할은 `qz_profiles.role`. 요청 본문의 사용자 id·역할을 쓰지 않음
 4. **쓰기는 DB 함수(RPC)로만 함.** 모든 `qz_` 테이블에서 `anon`·`authenticated`의 INSERT·UPDATE·DELETE를 회수함. 함수는 `security definer` + `set search_path = ''`, 첫 줄에서 로그인·역할·주인·시각을 검사함(DESIGN 4.4)
 5. **읽기는 필요한 것만.** 서버 코드가 필요한 열만 보내고, DB도 RLS·열 권한으로 같은 범위만 허용함. 정답(`correct_choice`)은 공개 시각 전에 응시자·외부인에게 어떤 경로로도 나가지 않음
