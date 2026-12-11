@@ -524,23 +524,30 @@ Vercel 서버의 시간대는 UTC이므로, 오프셋이 없는 `2026-12-15T09:0
 2. Server Action이 사용자와 대회 주인 여부, 시작 전인지 확인함
 3. `qz_save_source`로 **현재 칸의 자료를 먼저 저장**함. DB도 대회 주인·시작 전을 다시 검사함
 4. `lib/ai.ts`가 OpenRouter의 chat completions API(`https://openrouter.ai/api/v1/chat/completions`)를 부름
-   - 모델: 처음에는 환경 변수 `OPENROUTER_MODEL_PRIMARY`(값 `google/gemma-4-31b-it:free`)를 씀. 모델 이름은 코드에 쓰지 않음 (DQ-2)
+   - 모델: 처음에는 환경 변수 `OPENROUTER_MODEL_PRIMARY`(값 `nvidia/nemotron-3.5-lightning:free`)를 씀. 모델 이름은 코드에 쓰지 않음 (DQ-2)
+   - 모델을 바꾼 까닭 (2026-12-11 사용자 결정): 배포 앱 시험에서 처음 기본 모델이던 `google/gemma-4-31b-it:free`가 세 번 모두 0.2초 안에 HTTP 429(요청 한도)로 실패했고, 대체 모델이던 `nvidia/nemotron-3.5-lightning:free`가 4.1초 만에 초안을 냄(`C:\quiz-evidence\runs\20261211-2136-stage6-ai-draft.txt`). 그래서 nemotron-lightning을 기본으로 올림
    - 프롬프트: 자료만 근거로 4지선다 문항 **5개**를 만들고, 문항마다 본문, 선택지 4개, 정답 번호, 판단 기준(최상급이 있을 때), **자료에서 그대로 복사한 근거 문장**을 JSON으로만 내게 함
    - `response_format`은 보내지 않음. 대체 모델이 이 값을 지원하지 않으므로(OpenRouter 모델 목록에서 확인), 두 모델 모두 같은 요청을 보내고 형식은 서버가 검사함
 5. 응답 형식을 서버에서 검사함 (7.2)
-6. 1번째 호출이 실패하면 환경 변수 `OPENROUTER_MODEL_FALLBACK`(값 `nvidia/nemotron-3.5-lightning:free`)으로 **1번만** 다시 부름. 그 밖에는 다시 부르지 않음
+6. 1번째 호출이 실패하면 환경 변수 `OPENROUTER_MODEL_FALLBACK`(값 `nvidia/nemotron-3.5-super-vl:free`)으로 **1번만** 다시 부름. 그 밖에는 다시 부르지 않음
+   - 대체 모델을 고른 까닭 (2026-12-11): 후보를 같은 자료 19,655자로 1번씩 부름(`tests/ai-models.mjs`, 원문 `C:\quiz-evidence\runs\2026-12-11T12-47-27-055Z-ai-models.txt`, `…T12-48-13-175Z-ai-models.txt`)
+     - `nvidia/nemotron-3.5-super-vl:free`: 1.2초, 형식 검사 통과 문항 1개 → 고름
+     - `google/gemma-4-26b-a4b-it:free`: 두 번(12:47, 12:48 UTC) 모두 HTTP 429
+     - `qwen/qwen3.8-27b:free`: HTTP 404. OpenRouter 모델 목록에 `:free`판이 없음
 7. 검사를 통과한 문항을 `qz_add_question(…, origin = 'ai')`로 **초안**으로 저장함. 근거의 출처는 비워 두어 대회 주인이 채우게 함 (DQ-10). 승인 조건은 손으로 넣은 문항과 똑같이 적용됨
 8. `result`: 「AI 초안 n개를 만들었습니다. 근거의 출처를 채운 뒤 승인하세요.」
 
 ### 7.2 형식 검사
 
-- 응답 본문에서 `choices[0].message.content`를 꺼냄. 앞뒤의 ```` ``` ```` 울타리는 떼고 `JSON.parse`함
+- 응답 본문에서 `choices[0].message.content`를 꺼냄. 그 글에서 **첫 `{`부터 마지막 `}`까지**를 떼어 `JSON.parse`함(앞뒤의 설명 글과 ```` ``` ```` 울타리를 건너뜀)
+  - 까닭 (2026-12-11 사용자 결정): 배포 앱 시험에서 대체 모델의 응답이 「JSON이 아님」으로 실패한 일이 있음(Vercel 로그 `[ai] 대체 모델 …: 실패(JSON이 아님) 4464ms`). 울타리만 떼던 처음 방식은 앞뒤에 설명 글이 붙으면 실패함. 떼어 읽는 범위만 넓히고 아래 문항 검사는 엄격하게 둠
 - 맨 위는 `{ "questions": [ … ] }`이고 `questions`는 1~5개인 배열이어야 함
 - 문항마다 확인하는 것
   - `body`: 앞뒤 공백을 뗀 뒤 비어 있지 않은 글
-  - `choices`: 글 4개인 배열
+  - `choices`: 앞뒤 공백을 뗀 뒤 비어 있지 않은 글 4개인 배열이고, 공백을 뗀 4개가 서로 다름
   - `correct_choice`: 1~4인 정수
-  - `criterion`, `evidence`: 글(없으면 빈 글로 둠)
+  - `evidence`: 앞뒤 공백을 뗀 뒤 비어 있지 않은 글(자료에 그대로 있는지는 승인할 때 DB가 봄, R-25b)
+  - `criterion`: 글(없으면 빈 글로 둠)
 - 위에 맞지 않는 문항은 버림. 맨 위 형식이 틀리거나 남은 문항이 0개이면 그 호출은 **실패**로 봄. 기본 모델의 형식 오류도 실패이므로 대체 모델로 1번 다시 시도함 (DQ-13)
 - 검사는 `lib/ai.ts` 안의 함수로 하며, 정상 응답·틀린 응답 예시로 시험함(`tests/`)
 
@@ -568,8 +575,8 @@ Vercel 서버의 시간대는 UTC이므로, 오프셋이 없는 `2026-12-15T09:0
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 주소 | Vercel, `.env.local` | 감(공개해도 되는 값) |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable 키 | Vercel, `.env.local` | 감(공개해도 되는 값 〔4.1절 3번〕) |
 | `OPENROUTER_API_KEY` | 오픈라우터 키 | Vercel(Production), `.env.local` | **가지 않음**. `lib/ai.ts`에서만 읽고 그 파일에 `import 'server-only'` |
-| `OPENROUTER_MODEL_PRIMARY` | `google/gemma-4-31b-it:free` | 위와 같음 | 가지 않음 |
-| `OPENROUTER_MODEL_FALLBACK` | `nvidia/nemotron-3.5-lightning:free` | 위와 같음 | 가지 않음 |
+| `OPENROUTER_MODEL_PRIMARY` | `nvidia/nemotron-3.5-lightning:free` (2026-12-11 바꿈, 7.1) | 위와 같음 | 가지 않음 |
+| `OPENROUTER_MODEL_FALLBACK` | `nvidia/nemotron-3.5-super-vl:free` (2026-12-11 바꿈, 7.1) | 위와 같음 | 가지 않음 |
 | `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` | 커밋 번호 | Vercel이 자동으로 넣음 | 감(`build-sha` 표시용). 로컬에서는 「local」 |
 | Supabase secret 키, DB 비밀번호 | — | **앱에 두지 않음** (DQ-5). 채점용 계정은 대시보드에서 만들므로 앱에 필요 없음 | — |
 
@@ -676,7 +683,7 @@ Vercel 서버의 시간대는 UTC이므로, 오프셋이 없는 `2026-12-15T09:0
 | 번호 | 질문 | 결정 | 이유·반영한 곳 |
 |---|---|---|---|
 | DQ-1 | Supabase 프로젝트와 이메일 가입 | **새 프로젝트**를 만듦. 이메일 가입은 막되 깃허브 로그인으로는 새 사용자가 가입되어야 함 | 대시보드 스위치로는 안 되므로 Before User Created 훅으로 막음. 설정이 깃허브 가입을 막지 않는지 소스로 확인했고 배포 뒤 다시 시험함 (9.3, H-32) |
-| DQ-2 | AI 호출 설정 | OpenRouter 무료 모델. 기본 `google/gemma-4-31b-it:free`, 실패하면 `nvidia/nemotron-3.5-lightning:free`로 1번만 다시 시도. 두 이름은 서버 환경 변수로 둠. 초안 5개, 자료 2만 자. 두 번 시도해도 Vercel 무료 요금제의 실행 시간 안에 끝냄. 응답 형식을 서버에서 검사하고, 형식이 틀리거나 모두 실패하면 「실패」와 손으로 넣는 칸 안내 | 두 모델이 OpenRouter 목록에 있음을 2026-12-10에 확인함. 호출마다 25초, 다시 시도까지 합쳐 60초 안에 `result`가 나옴(2026-12-10 사용자 지시로 고침) (7장, 3.3) |
+| DQ-2 | AI 호출 설정 | OpenRouter 무료 모델. 기본 `google/gemma-4-31b-it:free`, 실패하면 `nvidia/nemotron-3.5-lightning:free`로 1번만 다시 시도(2026-12-11에 기본 `nvidia/nemotron-3.5-lightning:free`, 대체 `nvidia/nemotron-3.5-super-vl:free`로 바꿈, 7.1). 두 이름은 서버 환경 변수로 둠. 초안 5개, 자료 2만 자. 두 번 시도해도 Vercel 무료 요금제의 실행 시간 안에 끝냄. 응답 형식을 서버에서 검사하고, 형식이 틀리거나 모두 실패하면 「실패」와 손으로 넣는 칸 안내 | 두 모델이 OpenRouter 목록에 있음을 2026-12-10에 확인함. 호출마다 25초, 다시 시도까지 합쳐 60초 안에 `result`가 나옴(2026-12-10 사용자 지시로 고침) (7장, 3.3) |
 | DQ-3 | 순위표·내 답안·응시 목록의 위치 | 대회 화면 안 | 채점 프로그램이 찾을 곳이 1곳임 (2.1) |
 | DQ-4 | 로그인 칸의 위치 | `/login`에만 두고 첫 화면에는 로그인 링크 | (2장) |
 | DQ-5 | Supabase secret 키 | 앱에서 쓰지 않음. 채점용 계정 5개는 Supabase 대시보드에서 만듦 | RLS를 우회하는 경로를 없앰 (1장, 7.4, 9.2) |
