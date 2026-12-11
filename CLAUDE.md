@@ -95,3 +95,9 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (③) 라우트를 옮긴 뒤 `tsc`가 옛 `.next/types` 때문에 실패하면 `.next`를 지우고 다시 함. Node 26은 `.ts`를 그대로 불러오므로 `tests/unit/*.mjs`가 앱 함수를 바로 시험함
 - (③) 예외: Vercel의 `NEXT_PUBLIC_SUPABASE_URL`은 설정할 때 실수로 Sensitive로 잠갔음. 공개 값이고 앱 동작에 영향이 없어 그대로 둠(사용자 결정, 2026-12-10). 위 ② 규칙(공개 값은 풀어 둠)과 다른 유일한 항목
 - (③) `@supabase/ssr` 세션 쿠키는 설계상 HttpOnly가 아님(JavaScript로 읽힘). 사용자가 넣은 글은 React `{글}`로만 그리고 `dangerouslySetInnerHTML` 등을 쓰지 않음(A-S-04, A-S-11)
+- (④) React가 다루는 입력 칸은 `setAttribute('type','text')`를 되돌림. 글 형식 시각을 보내는 시험은 같은 `name`의 React 밖 `<input type=text>`를 더하고 원래 칸의 `name`을 뗌
+- (④) Playwright MCP는 `confirm` 창을 가로채 스크립트 출력을 버림. 삭제 시험은 `window.confirm`을 바꿔 두거나 따로 실행함
+- (④) Server Action을 직접 부르는 시험은 손으로 형식을 만들지 말고, 브라우저가 실제로 보낸 요청을 잡아 id만 바꿈(useActionState는 multipart, 손으로 만든 형식은 대조에서도 실패했음)
+- (④) Postgres `btrim(text)`는 스페이스만 뗌. 비었는지 검사는 `public.qz_norm_text`(0010)를 씀(E-04)
+- (④) `startTransition` 안에서 첫 `await` 전에 바꾼 상태는 동작이 끝날 때까지 화면에 반영되지 않음. 화면을 바로 바꿀 것은 transition 밖에서 함(E-06)
+- (④) Windows의 `python`은 스토어 대리 실행 파일이라 동작하지 않음. `py -I`를 씀. SQL에 `\uXXXX`를 넣을 때는 파일에 진짜 글자가 들어가지 않았는지 `od -c`로 봄
