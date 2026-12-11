@@ -1,14 +1,16 @@
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
-import { addQuestion, type ActionState } from './actions';
+import { useTransition, type FormEvent } from 'react';
+import { addQuestion } from './actions';
+import { useRunWithResult } from './ResultArea';
 
 // 새 문항 양식 (대회 주인, 시작 전) 〔2.6.4항〕〔2.6.5항〕〔2.6.10항〕 (DESIGN 2.1, DQ-9)
 // - 대회 화면에 1개만 두고, 칸 7가지(본문, 선택지 4개, 정답, 판단 기준, 근거 문장, 근거의 출처)가 처음부터 모두 보임. 접거나 나누지 않음
 // - 브라우저 검사(required, min 등)를 두지 않아, 규칙에 어긋난 값도 서버까지 가서 result에 「막힘」이 보임 (R-70)
 // - 저장되면 칸을 비우고, 막히면 넣은 값을 그대로 둠
+// - 결과는 화면의 result 하나에 보임 (ResultArea)
 export default function QuestionForm({ contestId }: { contestId: string }) {
-  const [state, setState] = useState<ActionState>(null);
+  const run = useRunWithResult();
   const [pending, startTransition] = useTransition();
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -16,8 +18,7 @@ export default function QuestionForm({ contestId }: { contestId: string }) {
     const form = e.currentTarget;
     const fd = new FormData(form);
     startTransition(async () => {
-      const r = await addQuestion(contestId, null, fd);
-      setState(r);
+      const r = await run(() => addQuestion(contestId, null, fd));
       if (r?.ok) form.reset();
     });
   }
@@ -58,7 +59,6 @@ export default function QuestionForm({ contestId }: { contestId: string }) {
           </button>
         </div>
       </form>
-      {state?.result ? <p data-testid="result">{state.result}</p> : null}
     </section>
   );
 }

@@ -1,32 +1,35 @@
 'use client';
 
 import { useState, useTransition, type FormEvent } from 'react';
-import { approveQuestion, deleteQuestion, updateQuestion, type ActionState } from './actions';
+import { approveQuestion, deleteQuestion, updateQuestion } from './actions';
 import type { QuestionRow } from '@/lib/contest';
 import QuestionText from './QuestionText';
+import { useRunWithResult } from './ResultArea';
 
 // 초안 카드: 카드 1개에 초안 1개 〔2.6.10항 「초안은 본문 글과 question-approve가 같은 카드 안」 · 12-04 더함〕 (DESIGN 2.1, DQ-9)
 // - 본문은 글자로 보임(입력 칸 값으로만 두지 않음). 펼쳐 고치는 동안에도 본문 글은 카드에 그대로 보임
 // - 펼친 수정 칸에는 question-* 표지를 붙이지 않음(새 문항 양식과 겹치지 않게)
 // - 단추는 시작 전에만. 막는 것은 DB 함수임 (R-27a, R-27b)
+// - 결과는 카드가 아니라 화면의 result 하나에 보임 (ResultArea)
 export default function DraftCard({ contestId, q, editable }: { contestId: string; q: QuestionRow; editable: boolean }) {
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState<ActionState>(null);
+  const run = useRunWithResult();
   const [pending, startTransition] = useTransition();
 
   function onEdit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
-      const r = await updateQuestion(contestId, q.id, null, fd);
-      setState(r);
+      const r = await run(() => updateQuestion(contestId, q.id, null, fd));
       if (r?.ok) setOpen(false);
     });
   }
 
   function onDelete() {
     if (!window.confirm('이 초안을 지울까요?')) return;
-    startTransition(async () => setState(await deleteQuestion(contestId, q.id)));
+    startTransition(async () => {
+      await run(() => deleteQuestion(contestId, q.id));
+    });
   }
 
   return (
@@ -40,7 +43,11 @@ export default function DraftCard({ contestId, q, editable }: { contestId: strin
             type="button"
             data-testid="question-approve"
             disabled={pending}
-            onClick={() => startTransition(async () => setState(await approveQuestion(contestId, q.id)))}
+            onClick={() =>
+              startTransition(async () => {
+                await run(() => approveQuestion(contestId, q.id));
+              })
+            }
           >
             승인
           </button>
@@ -87,7 +94,6 @@ export default function DraftCard({ contestId, q, editable }: { contestId: strin
           </div>
         </form>
       ) : null}
-      {state?.result ? <p data-testid="result">{state.result}</p> : null}
     </article>
   );
 }

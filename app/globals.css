@@ -144,3 +144,15 @@ main {
   border-color: #7aa874;
   background: #f6fbf5;
 }
+
+/* 대회 화면의 result 하나 (ResultArea). 위쪽에 붙어 아래 카드에서 눌러도 보임 */
+.result-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid #999;
+  border-radius: 6px;
+  background: #fffbe6;
+}

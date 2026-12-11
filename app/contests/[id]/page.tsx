@@ -8,6 +8,7 @@ import SourceSection from './SourceSection';
 import QuestionForm from './QuestionForm';
 import DraftCard from './DraftCard';
 import ApprovedCard from './ApprovedCard';
+import { ResultArea } from './ResultArea';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,39 +66,42 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
         </dl>
       </section>
 
-      {ownerBeforeStart ? (
-        <ContestOwnerForms
-          contestId={c.id}
-          title={c.title}
-          startsValue={toKstInputValue(new Date(c.starts_at))}
-          endsValue={toKstInputValue(new Date(c.ends_at))}
-        />
-      ) : null}
+      {/* 주인 구역의 결과는 ResultArea가 보이는 result 하나에 모음 (rules-checker ④ 지적 1) */}
+      <ResultArea>
+        {ownerBeforeStart ? (
+          <ContestOwnerForms
+            contestId={c.id}
+            title={c.title}
+            startsValue={toKstInputValue(new Date(c.starts_at))}
+            endsValue={toKstInputValue(new Date(c.ends_at))}
+          />
+        ) : null}
 
-      {c.is_owner ? <SourceSection contestId={c.id} initialText={sourceText} editable={ownerBeforeStart} /> : null}
+        {c.is_owner ? <SourceSection contestId={c.id} initialText={sourceText} editable={ownerBeforeStart} /> : null}
 
-      {ownerBeforeStart ? <QuestionForm contestId={c.id} /> : null}
+        {ownerBeforeStart ? <QuestionForm contestId={c.id} /> : null}
 
-      {c.is_owner ? (
-        <section className="box">
-          <h2>초안 ({drafts.length}개)</h2>
-          {drafts.length === 0 ? <p>초안이 없습니다.</p> : null}
-          {drafts.map((q) => (
-            <DraftCard key={q.id} contestId={c.id} q={q} editable={ownerBeforeStart} />
-          ))}
-        </section>
-      ) : null}
+        {c.is_owner ? (
+          <section className="box">
+            <h2>초안 ({drafts.length}개)</h2>
+            {drafts.length === 0 ? <p>초안이 없습니다.</p> : null}
+            {drafts.map((q) => (
+              <DraftCard key={q.id} contestId={c.id} q={q} editable={ownerBeforeStart} />
+            ))}
+          </section>
+        ) : null}
 
-      {c.is_owner ? (
-        <section className="box">
-          {/* 응시하려면 승인 문항 5~20개 (R-31, R-31a). 개수는 DB가 센 값 */}
-          <h2>승인 문항 ({c.approved_count ?? approved.length}개, 응시 시작에 5~20개 필요)</h2>
-          {approved.length === 0 ? <p>승인한 문항이 없습니다.</p> : null}
-          {approved.map((q) => (
-            <ApprovedCard key={q.id} contestId={c.id} q={q} editable={ownerBeforeStart} />
-          ))}
-        </section>
-      ) : null}
+        {c.is_owner ? (
+          <section className="box">
+            {/* 응시하려면 승인 문항 5~20개 (R-31, R-31a). 개수는 DB가 센 값 */}
+            <h2>승인 문항 ({c.approved_count ?? approved.length}개, 응시 시작에 5~20개 필요)</h2>
+            {approved.length === 0 ? <p>승인한 문항이 없습니다.</p> : null}
+            {approved.map((q) => (
+              <ApprovedCard key={q.id} contestId={c.id} q={q} editable={ownerBeforeStart} />
+            ))}
+          </section>
+        ) : null}
+      </ResultArea>
     </>
   );
 }
