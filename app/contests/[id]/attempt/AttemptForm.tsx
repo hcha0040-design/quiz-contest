@@ -152,7 +152,7 @@ export default function AttemptForm({ contestId, attemptId, questions, deadline,
     <>
       <div>
         {result ? (
-          <p data-testid="result" role="status" className="result-bar">
+          <p data-testid="result" role="status" className="result-bar static">
             {result}
           </p>
         ) : null}

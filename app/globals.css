@@ -158,7 +158,9 @@ main {
 }
 
 /* 응시 화면 (DESIGN 2.2) */
-.attempt-status { position: sticky; top: 0; z-index: 1; background: #fff; }
+/* 위쪽 고정(sticky)을 쓰지 않음: 고정 칸이 아래 문항의 answer-choice 클릭을 가로챘음 (rules-checker ⑤ 지적 6) */
+.attempt-status { background: #fff; }
+.result-bar.static { position: static; }
 .choice { display: block; margin: 4px 0; cursor: pointer; }
 .question-body { white-space: pre-wrap; }
 
