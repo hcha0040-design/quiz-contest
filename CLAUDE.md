@@ -101,3 +101,8 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (④) Postgres `btrim(text)`는 스페이스만 뗌. 비었는지 검사는 `public.qz_norm_text`(0010)를 씀(E-04)
 - (④) `startTransition` 안에서 첫 `await` 전에 바꾼 상태는 동작이 끝날 때까지 화면에 반영되지 않음. 화면을 바로 바꿀 것은 transition 밖에서 함(E-06)
 - (④) Windows의 `python`은 스토어 대리 실행 파일이라 동작하지 않음. `py -I`를 씀. SQL에 `\uXXXX`를 넣을 때는 파일에 진짜 글자가 들어가지 않았는지 `od -c`로 봄
+- (⑤) Playwright 창은 다른 탭·창이 앞에 와도 페이지에 `visible`·`hasFocus=true`를 알림. 이탈 세기는 평소 Chrome에서 확인하거나, `visibilitychange`·`blur`를 페이지에 직접 보내 시험함
+- (⑤) Playwright 창이 가려지면 `requestAnimationFrame`이 1초에 2번뿐이라, 스크롤이 필요한 클릭이 「stable」 기다림으로 약 2초 늦음. 지연이 보이면 오류 로그에 `intercepts pointer events`가 있는지 먼저 봄(E-09)
+- (⑤) 화면 위쪽에 고정(sticky)한 칸은 채점 프로그램의 클릭을 가로챌 수 있음. 누를 것이 많은 화면에는 쓰지 않음(E-09)
+- (⑤) `beforeunload`는 이동이 취소될 수 있으므로 「떠나는 중」 표시는 잠시만 둠. 정말 떠날 때는 `pagehide`(E-07)
+- (⑤) 이중 잠금 트리거는 UPDATE·DELETE만이 아니라 INSERT 모양도 막아야 함(제출된 응시를 바로 넣기, E-08)
