@@ -17,9 +17,9 @@ export default async function NewContestPage() {
   const profile = await getMyProfile(supabase, user.id);
   if (!profile) redirect('/onboarding');
 
-  // min·기본값은 서버 시계로 채우는 표시용 값임. 「지금 이후인가」는 DB의 now()가 판정함 (DESIGN 6.1, 6.2)
+  // 기본값은 서버 시계로 채우는 표시용 값임. 「지금 이후인가」는 DB의 now()가 판정함 (DESIGN 6.1, 6.2)
   const now = new Date();
-  const min = toKstInputValue(now);
+  const defaultStarts = toKstInputValue(now);
   const defaultEnds = toKstInputValue(new Date(now.getTime() + 30 * 60 * 1000));
 
   return (
@@ -29,7 +29,7 @@ export default async function NewContestPage() {
       </p>
       <h1>대회 개최</h1>
       {profile.role === 'setter' ? (
-        <NewContestForm min={min} defaultStarts={min} defaultEnds={defaultEnds} />
+        <NewContestForm defaultStarts={defaultStarts} defaultEnds={defaultEnds} />
       ) : (
         <p data-testid="result">막힘: 출제자만 대회를 열 수 있습니다</p>
       )}
