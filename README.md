@@ -34,6 +34,7 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 | `qz_responses` | `updated_at` | 답을 저장한 시각 |
 | `qz_contest_sources` (새 테이블) | `contest_id`, `source_text`, `updated_at` | 대회마다 문항을 만들 자료 1개 |
 | `qz_attempt_items` (새 테이블) | `attempt_id`, `question_id`, `position`, `choice_order` | 응시마다 문항 순서와 선택지 순서(섞은 결과) |
+| `qz_ai_locks` (새 테이블) | `contest_id`, `locked_until` | 대회마다 처리 중인 AI 초안 요청 표시(겹쳐 부르지 않게 함, 65초 뒤 저절로 풀림) |
 
 ## 문서
 

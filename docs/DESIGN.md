@@ -521,8 +521,11 @@ Vercel 서버의 시간대는 UTC이므로, 오프셋이 없는 `2026-12-15T09:0
 ### 7.1 흐름 (R-23, R-23a)
 
 1. 대회 주인이 `source-text`에 자료를 붙여 넣고 `ai-draft`를 누름. 단추는 처리가 끝날 때까지 누를 수 없음 (R-24a)
-2. Server Action이 사용자와 대회 주인 여부, 시작 전인지 확인함
-3. `qz_save_source`로 **현재 칸의 자료를 먼저 저장**함. DB도 대회 주인·시작 전을 다시 검사함
+2. Server Action이 DB 함수 `qz_begin_ai_draft`(0012)를 부름. 이 함수가 로그인·대회 주인·시작 전을 검사함
+   - 자료가 `qz_norm_text` 기준으로 비었으면 「막힘」. 자료를 저장하지도 AI를 부르지도 않음
+   - 같은 대회에 처리 중인 AI 요청이 있으면 「막힘」(표 `qz_ai_locks`, DB `now()` 기준 65초. 끝나면 `qz_end_ai_draft`가 지움)
+   - 까닭 (2026-12-11 사용자 결정, security-reviewer ⑥ 지적 1·2와 참고 1, E-10): JS `trim()`으로 빈 자료를 봐서 폭 없는 글자만 있는 자료로 AI를 부르고 초안을 저장했고, 빈 자료로 누르면 빈 자료가 먼저 저장돼 승인 문항이 초안으로 돌아갔음. 서버에서 동시 요청을 막지 않아 키의 무료 한도를 한 사람이 다 쓸 수 있었음
+3. 검사를 통과하면 같은 함수가 `qz_save_source`로 **현재 칸의 자료를 먼저 저장**함(D-Q23)
 4. `lib/ai.ts`가 OpenRouter의 chat completions API(`https://openrouter.ai/api/v1/chat/completions`)를 부름
    - 모델: 처음에는 환경 변수 `OPENROUTER_MODEL_PRIMARY`(값 `nvidia/nemotron-3.5-lightning:free`)를 씀. 모델 이름은 코드에 쓰지 않음 (DQ-2)
    - 모델을 바꾼 까닭 (2026-12-11 사용자 결정): 배포 앱 시험에서 처음 기본 모델이던 `google/gemma-4-31b-it:free`가 세 번 모두 0.2초 안에 HTTP 429(요청 한도)로 실패했고, 대체 모델이던 `nvidia/nemotron-3.5-lightning:free`가 4.1초 만에 초안을 냄(`C:\quiz-evidence\runs\20261211-2136-stage6-ai-draft.txt`). 그래서 nemotron-lightning을 기본으로 올림

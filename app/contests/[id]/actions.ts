@@ -62,20 +62,30 @@ export async function saveSource(contestId: string, _prev: ActionState, formData
 }
 
 // AI 초안: 대회 주인, 시작 전 (R-23, R-23a, R-24, DESIGN 7.1) 〔2.5절 1번·2번〕〔2.6.4항 ai-draft〕
-// 1. 현재 source-text 칸의 자료를 먼저 저장함(D-Q23). 주인·시작 전 검사는 이 DB 함수가 하므로, 막히면 AI를 부르지 않음
+// 1. DB 함수 qz_begin_ai_draft가 로그인·주인·시작 전을 보고, 자료가 qz_norm_text 기준으로 비었으면 「막힘」(자료를 저장하지 않음),
+//    같은 대회에 처리 중인 요청이 있으면 「막힘」. 통과하면 현재 source-text 칸의 자료를 저장함(D-Q23). 막히면 AI를 부르지 않음
+//    (security-reviewer ⑥ 지적 1·2, 참고 1, E-10. 2026-12-11 사용자 결정)
 // 2. lib/ai.ts가 기본 모델로 1번, 실패하면 대체 모델로 1번 부름. 마감은 이 함수가 시작한 때부터 55초
 // 3. 검사를 통과한 문항을 origin 'ai'의 초안으로 넣음. 근거의 출처는 비워 둠(DQ-10). 승인 조건은 손으로 넣은 문항과 같음
+// 4. 끝나면(성공·실패 모두) qz_end_ai_draft로 처리 중 표시를 지움. 함수가 끊겨 못 지워도 DB가 65초 뒤 새 요청을 받음
 // 실패하면 「실패: …」와 손으로 넣는 칸 안내 (R-24). 저장한 자료는 남음
 export async function aiDraft(contestId: string, sourceText: string): Promise<ActionState> {
-  const startedAt = Date.now();
+  const startedAt = Date.now(); // AI 호출의 시간 제한 계산에만 씀. 판정에는 쓰지 않음
   if (!isUuid(contestId)) return { result: NO_CONTEST };
   const supabase = await createClient();
-  const { error: saveError } = await supabase.rpc('qz_save_source', { p_contest_id: contestId, p_text: String(sourceText ?? '') });
-  if (saveError) return { result: blockedOr(saveError, '실패: 자료를 저장하지 못해 AI 초안을 만들지 않았습니다') };
+  const { error: beginError } = await supabase.rpc('qz_begin_ai_draft', { p_contest_id: contestId, p_text: String(sourceText ?? '') });
+  if (beginError) return { result: blockedOr(beginError, '실패: 자료를 저장하지 못해 AI 초안을 만들지 않았습니다') };
   revalidatePath(`/contests/${contestId}`);
-  if (String(sourceText ?? '').trim() === '') return { result: aiFailText('자료가 비어 있음') };
+  try {
+    return await makeDrafts(supabase, contestId, String(sourceText), startedAt);
+  } finally {
+    const { error } = await supabase.rpc('qz_end_ai_draft', { p_contest_id: contestId });
+    if (error) console.warn(`[ai] 처리 중 표시를 지우지 못함: ${error.message}`);
+  }
+}
 
-  const outcome = await generateDrafts(String(sourceText), startedAt);
+async function makeDrafts(supabase: Awaited<ReturnType<typeof createClient>>, contestId: string, sourceText: string, startedAt: number): Promise<ActionState> {
+  const outcome = await generateDrafts(sourceText, startedAt);
   if (!outcome.ok) return { result: aiFailText(outcome.reason) };
 
   let saved = 0;
