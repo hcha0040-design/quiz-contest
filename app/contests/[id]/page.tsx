@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { formatKst, toKstInputValue } from '@/lib/time';
-import { STATUS_LABEL, isUuid, type ContestDetail } from '@/lib/contest';
+import { QUESTION_COLUMNS, STATUS_LABEL, isUuid, type ContestDetail, type QuestionRow } from '@/lib/contest';
 import ContestOwnerForms from './ContestOwnerForms';
 import SourceSection from './SourceSection';
+import QuestionForm from './QuestionForm';
+import DraftCard from './DraftCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,11 +33,18 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   const ownerBeforeStart = c.is_owner && c.status === 'upcoming';
 
   // 대회 주인만: 자료. RLS가 주인에게만 행을 돌려줌 (DESIGN 4.2, H-03). 주인이 아니면 읽지 않음
+  // 문항(정답 포함)도 대회 주인에게만. 주인이 아니면 읽지 않고, RLS도 주인이 아니면 0행을 돌려줌 (R-04, R-67, H-01)
   let sourceText = '';
+  let questions: QuestionRow[] = [];
   if (c.is_owner) {
-    const src = await supabase.from('qz_contest_sources').select('source_text').eq('contest_id', c.id).maybeSingle();
+    const [src, qs] = await Promise.all([
+      supabase.from('qz_contest_sources').select('source_text').eq('contest_id', c.id).maybeSingle(),
+      supabase.from('qz_questions').select(QUESTION_COLUMNS).eq('contest_id', c.id).order('created_at', { ascending: true }),
+    ]);
     sourceText = src.data?.source_text ?? '';
+    questions = (qs.data ?? []) as QuestionRow[];
   }
+  const drafts = questions.filter((q) => !q.approved);
 
   return (
     <>
@@ -64,6 +73,18 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
       ) : null}
 
       {c.is_owner ? <SourceSection contestId={c.id} initialText={sourceText} editable={ownerBeforeStart} /> : null}
+
+      {ownerBeforeStart ? <QuestionForm contestId={c.id} /> : null}
+
+      {c.is_owner ? (
+        <section className="box">
+          <h2>초안 ({drafts.length}개)</h2>
+          {drafts.length === 0 ? <p>초안이 없습니다.</p> : null}
+          {drafts.map((q) => (
+            <DraftCard key={q.id} contestId={c.id} q={q} editable={ownerBeforeStart} />
+          ))}
+        </section>
+      ) : null}
     </>
   );
 }

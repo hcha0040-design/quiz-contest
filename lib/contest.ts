@@ -28,3 +28,19 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function isUuid(v: string): boolean {
   return UUID_RE.test(v);
 }
+
+// 대회 주인에게만 보이는 문항 행 (RLS: qz_questions_select_owner) (DESIGN 2.1, 4.2)
+export type QuestionRow = {
+  id: string;
+  body: string;
+  choices: string[];
+  correct_choice: number;
+  criterion: string;
+  evidence: string;
+  evidence_source: string;
+  origin: 'manual' | 'ai';
+  approved: boolean;
+  created_at: string;
+};
+
+export const QUESTION_COLUMNS = 'id, body, choices, correct_choice, criterion, evidence, evidence_source, origin, approved, created_at';

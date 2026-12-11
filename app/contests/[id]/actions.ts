@@ -7,7 +7,7 @@ import { parseKstInput } from '@/lib/time';
 import { blockedOr } from '@/lib/rpc-error';
 import { isUuid } from '@/lib/contest';
 
-export type ActionState = { result: string } | null;
+export type ActionState = { result: string; ok?: boolean } | null;
 
 const NO_CONTEST = '막힘: 대회가 없습니다';
 
@@ -58,4 +58,49 @@ export async function saveSource(contestId: string, _prev: ActionState, formData
         ? `저장: 자료를 저장했습니다. 근거가 자료에 없어진 승인 문항 ${reverted}개를 초안으로 되돌렸습니다`
         : '저장: 자료를 저장했습니다',
   };
+}
+
+// 문항 양식의 값을 DB 함수 인자로 옮김. 검사(본문·선택지 4개·정답 1~4)는 DB 함수가 함
+function questionArgs(formData: FormData) {
+  const correctText = String(formData.get('correct') ?? '').trim();
+  const correct = /^\d+$/.test(correctText) ? Number(correctText) : null;
+  return {
+    p_body: String(formData.get('body') ?? ''),
+    p_choices: [1, 2, 3, 4].map((n) => String(formData.get(`choice_${n}`) ?? '')),
+    p_correct_choice: correct,
+    p_criterion: String(formData.get('criterion') ?? ''),
+    p_evidence: String(formData.get('evidence') ?? ''),
+    p_evidence_source: String(formData.get('evidence_source') ?? ''),
+  };
+}
+
+// 문항 넣기: 저장하면 초안이 됨 (R-20, R-21) 〔2.2절 1번〕〔2.6.4항 question-save〕
+// 승인 여부는 받지 않음. DB 함수가 approved = false로만 넣음 (H-15)
+export async function addQuestion(contestId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!isUuid(contestId)) return { result: NO_CONTEST };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('qz_add_question', { p_contest_id: contestId, ...questionArgs(formData), p_origin: 'manual' });
+  if (error) return { result: blockedOr(error, '실패: 문항을 저장하지 못했습니다') };
+  revalidatePath(`/contests/${contestId}`);
+  return { result: '저장: 초안으로 저장했습니다. 아래 초안 카드에서 승인할 수 있습니다', ok: true };
+}
+
+// 초안 고치기: 대회 주인, 시작 전, 초안만 (R-27a, D-Q9)
+export async function updateQuestion(contestId: string, questionId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!isUuid(contestId) || !isUuid(questionId)) return { result: '막힘: 문항이 없습니다' };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('qz_update_question', { p_question_id: questionId, ...questionArgs(formData) });
+  if (error) return { result: blockedOr(error, '실패: 문항을 고치지 못했습니다') };
+  revalidatePath(`/contests/${contestId}`);
+  return { result: '저장: 초안을 고쳤습니다', ok: true };
+}
+
+// 초안 지우기: 대회 주인, 시작 전, 초안만 (R-27b, D-Q27)
+export async function deleteQuestion(contestId: string, questionId: string): Promise<ActionState> {
+  if (!isUuid(contestId) || !isUuid(questionId)) return { result: '막힘: 문항이 없습니다' };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('qz_delete_question', { p_question_id: questionId });
+  if (error) return { result: blockedOr(error, '실패: 문항을 지우지 못했습니다') };
+  revalidatePath(`/contests/${contestId}`);
+  return { result: '저장: 초안을 지웠습니다', ok: true };
 }
