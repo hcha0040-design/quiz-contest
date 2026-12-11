@@ -12,8 +12,9 @@ type SetText = (text: string | null) => void;
 
 const ResultContext = createContext<SetText | null>(null);
 
-export function ResultArea({ children }: { children: ReactNode }) {
-  const [text, setText] = useState<string | null>(null);
+// initialText: 화면을 그릴 때 서버가 읽기에 실패한 경우의 「실패: …」 글. 같은 result 하나에 보임 (rules-checker ⑤ 지적 3)
+export function ResultArea({ children, initialText = null }: { children: ReactNode; initialText?: string | null }) {
+  const [text, setText] = useState<string | null>(initialText);
 
   return (
     <ResultContext.Provider value={setText}>

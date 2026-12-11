@@ -45,7 +45,10 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
     c.is_owner ? supabase.rpc('qz_get_attempt_list', { p_contest_id: c.id }) : Promise.resolve(null),
   ]);
   const leaderboard = (lb.data ?? []) as LeaderboardRow[];
-  const attemptList = al ? ((al.data ?? []) as AttemptListRow[]) : null;
+  // 읽기에 실패하면 빈 목록으로 보이지 않고 result에 「실패」를 보임 (R-70, rules-checker ⑤ 지적 3)
+  const attemptList = al && !al.error ? ((al.data ?? []) as AttemptListRow[]) : null;
+  const readErrors: string[] = [];
+  if (al?.error) readErrors.push('응시 목록');
 
   // 응시자 구역 (DESIGN 2.1). 역할은 자기 프로필(RLS: 자기 행만), 응시 상태는 qz_get_contest가 auth.uid()로 찾은 값
   const {
@@ -60,8 +63,9 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   // 내 답안: 제출한 응시자 본인 (R-62). 정답은 공개 시각 뒤에만 DB가 넣어 줌 (R-61, R-64)
   let myAnswers: MyAnswersData | null = null;
   if (isPlayer && c.my_attempt?.submitted_at) {
-    const { data: mine } = await supabase.rpc('qz_get_my_answers', { p_contest_id: c.id });
+    const { data: mine, error: mineError } = await supabase.rpc('qz_get_my_answers', { p_contest_id: c.id });
     myAnswers = (mine as MyAnswersData | null) ?? null;
+    if (mineError || !myAnswers) readErrors.push('내 답안');
   }
 
   // 대회 주인만: 자료. RLS가 주인에게만 행을 돌려줌 (DESIGN 4.2, H-03). 주인이 아니면 읽지 않음
@@ -99,7 +103,7 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
       {lb.error ? <p>순위표를 읽지 못했습니다.</p> : <Leaderboard rows={leaderboard} />}
 
       {/* 주인·응시자 구역의 결과는 ResultArea가 보이는 result 하나에 모음 (rules-checker ④ 지적 1) */}
-      <ResultArea>
+      <ResultArea initialText={readErrors.length ? `실패: ${readErrors.join('·')}을 읽지 못했습니다` : null}>
         {canStart ? <StartAttempt contestId={c.id} /> : null}
         {canResume ? (
           <section className="box">
