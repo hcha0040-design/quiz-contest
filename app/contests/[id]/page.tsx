@@ -16,6 +16,8 @@ import Leaderboard, { type LeaderboardRow } from './Leaderboard';
 import AttemptList, { type AttemptListRow } from './AttemptList';
 
 export const dynamic = 'force-dynamic';
+// AI 초안 Server Action(aiDraft)이 이 화면의 함수에서 실행됨. 55초 마감 + 여유 (DESIGN 7.3, Vercel Hobby에서 쓸 수 있는 값)
+export const maxDuration = 60;
 
 // 대회 화면 (DESIGN 2.1). 누구나 볼 수 있고, 보이는 구역은 사람마다 다름
 // 주인인지·시작했는지는 DB 함수 qz_get_contest가 DB 값과 now()로 알려 준 것을 씀. 화면에서 숨기는 것은 안내이고,

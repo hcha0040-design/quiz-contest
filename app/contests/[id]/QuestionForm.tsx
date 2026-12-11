@@ -25,7 +25,7 @@ export default function QuestionForm({ contestId }: { contestId: string }) {
   }
 
   return (
-    <section className="box">
+    <section className="box" id="question-form">
       <h2>문항 넣기 (저장하면 초안이 됨)</h2>
       <form onSubmit={onSubmit} className="wide-form">
         <label>

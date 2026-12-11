@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { parseKstInput } from '@/lib/time';
 import { blockedOr, timeBlockedOr } from '@/lib/rpc-error';
 import { isUuid } from '@/lib/contest';
+import { generateDrafts } from '@/lib/ai';
 
 export type ActionState = { result: string; ok?: boolean } | null;
 
@@ -58,6 +59,52 @@ export async function saveSource(contestId: string, _prev: ActionState, formData
         ? `저장: 자료를 저장했습니다. 근거가 자료에 없어진 승인 문항 ${reverted}개를 초안으로 되돌렸습니다`
         : '저장: 자료를 저장했습니다',
   };
+}
+
+// AI 초안: 대회 주인, 시작 전 (R-23, R-23a, R-24, DESIGN 7.1) 〔2.5절 1번·2번〕〔2.6.4항 ai-draft〕
+// 1. 현재 source-text 칸의 자료를 먼저 저장함(D-Q23). 주인·시작 전 검사는 이 DB 함수가 하므로, 막히면 AI를 부르지 않음
+// 2. lib/ai.ts가 기본 모델로 1번, 실패하면 대체 모델로 1번 부름. 마감은 이 함수가 시작한 때부터 55초
+// 3. 검사를 통과한 문항을 origin 'ai'의 초안으로 넣음. 근거의 출처는 비워 둠(DQ-10). 승인 조건은 손으로 넣은 문항과 같음
+// 실패하면 「실패: …」와 손으로 넣는 칸 안내 (R-24). 저장한 자료는 남음
+export async function aiDraft(contestId: string, sourceText: string): Promise<ActionState> {
+  const startedAt = Date.now();
+  if (!isUuid(contestId)) return { result: NO_CONTEST };
+  const supabase = await createClient();
+  const { error: saveError } = await supabase.rpc('qz_save_source', { p_contest_id: contestId, p_text: String(sourceText ?? '') });
+  if (saveError) return { result: blockedOr(saveError, '실패: 자료를 저장하지 못해 AI 초안을 만들지 않았습니다') };
+  revalidatePath(`/contests/${contestId}`);
+  if (String(sourceText ?? '').trim() === '') return { result: aiFailText('자료가 비어 있음') };
+
+  const outcome = await generateDrafts(String(sourceText), startedAt);
+  if (!outcome.ok) return { result: aiFailText(outcome.reason) };
+
+  let saved = 0;
+  for (const q of outcome.questions) {
+    const { error } = await supabase.rpc('qz_add_question', {
+      p_contest_id: contestId,
+      p_body: q.body,
+      p_choices: q.choices,
+      p_correct_choice: q.correct_choice,
+      p_criterion: q.criterion,
+      p_evidence: q.evidence,
+      p_evidence_source: '',
+      p_origin: 'ai',
+    });
+    if (error) {
+      // 자료 저장 뒤 대회가 시작됐거나 DB가 문항을 받지 않은 경우. 까닭만 남기고 문항 글은 남기지 않음
+      console.warn(`[ai] 초안 저장 실패: ${error.message}`);
+      if (saved === 0 && error.message.startsWith('막힘:')) return { result: error.message };
+      continue;
+    }
+    saved++;
+  }
+  revalidatePath(`/contests/${contestId}`);
+  if (saved === 0) return { result: aiFailText('초안을 저장하지 못함') };
+  return { result: `AI 초안 ${saved}개를 만들었습니다. 근거의 출처를 채운 뒤 승인하세요.`, ok: true };
+}
+
+function aiFailText(reason: string) {
+  return `실패: AI 초안을 만들지 못했습니다(${reason}). 아래 문항 넣기 칸에 손으로 문항을 넣어 주세요.`;
 }
 
 // 문항 양식의 값을 DB 함수 인자로 옮김. 검사(본문·선택지 4개·정답 1~4)는 DB 함수가 함
