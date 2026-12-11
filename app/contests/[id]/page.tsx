@@ -11,6 +11,7 @@ import DraftCard from './DraftCard';
 import ApprovedCard from './ApprovedCard';
 import { ResultArea } from './ResultArea';
 import StartAttempt from './StartAttempt';
+import MyAnswers, { type MyAnswersData } from './MyAnswers';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +47,12 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   const canStart = isPlayer && c.startable && !c.my_attempt;
   // 이어 풀기: 응시를 시작했고 아직 내지 않음. start-attempt 표지를 붙이지 않음 (R-34)
   const canResume = isPlayer && !!c.my_attempt && !c.my_attempt.submitted_at;
+  // 내 답안: 제출한 응시자 본인 (R-62). 정답은 공개 시각 뒤에만 DB가 넣어 줌 (R-61, R-64)
+  let myAnswers: MyAnswersData | null = null;
+  if (isPlayer && c.my_attempt?.submitted_at) {
+    const { data: mine } = await supabase.rpc('qz_get_my_answers', { p_contest_id: c.id });
+    myAnswers = (mine as MyAnswersData | null) ?? null;
+  }
 
   // 대회 주인만: 자료. RLS가 주인에게만 행을 돌려줌 (DESIGN 4.2, H-03). 주인이 아니면 읽지 않음
   // 문항(정답 포함)도 대회 주인에게만. 주인이 아니면 읽지 않고, RLS도 주인이 아니면 0행을 돌려줌 (R-04, R-67, H-01)
@@ -88,6 +95,7 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
             <p>응시를 시작했고 아직 제출하지 않았습니다.</p>
           </section>
         ) : null}
+        {myAnswers ? <MyAnswers data={myAnswers} /> : null}
 
         {ownerBeforeStart ? (
           <ContestOwnerForms
