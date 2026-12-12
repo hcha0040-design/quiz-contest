@@ -312,8 +312,8 @@
 
 | 시각 | 할 일 | 확인 |
 |---|---|---|
-| 15:00 | `/schema-export`로 Supabase MCP에서 테이블·제약·정책(함수·트리거 포함)을 내보내 `db/schema.sql`로 만듦 〔2.7.2항〕. 커밋 `db: 마감 판 db/schema.sql`. 앱 코드에 들어가므로 이것이 마지막 앱 코드 커밋임 〔3.2절 1번〕 | 파일 안에 `qz_` 테이블 7개, 정책, 함수가 있음 |
-| 15:30 | `README.md` 마무리: 앱 주소, 역할별 쓰는 법 3줄, 접근 제한 방식, 바꾼 DB 구조(추가 테이블 2개·추가 열), 문서 경로 〔4.2절 2번〕. 커밋 `docs: README 마무리` | 공고 4.2절 2번 항목 대조 |
+| 15:00 | `/schema-export`로 Supabase MCP에서 테이블·제약·정책(함수·트리거 포함)을 내보내 `db/schema.sql`로 만듦 〔2.7.2항〕. 커밋 `db: 마감 판 db/schema.sql`. 앱 코드에 들어가므로 이것이 마지막 앱 코드 커밋임 〔3.2절 1번〕 | 파일 안에 `qz_` 테이블 8개(공고 2.7.3항의 5개 + 더한 `qz_contest_sources`·`qz_attempt_items`·`qz_ai_locks`), 정책, 함수, 트리거가 있음 |
+| 15:30 | `README.md` 마무리: 앱 주소, 역할별 쓰는 법 3줄, 접근 제한 방식, 바꾼 DB 구조(추가 테이블 3개 `qz_contest_sources`·`qz_attempt_items`·`qz_ai_locks`, 추가 열), 문서 경로 〔4.2절 2번〕. 커밋 `docs: README 마무리` | 공고 4.2절 2번 항목 대조 |
 | 16:00 | 12/12~13에 쓴 보고서를 다듬어 PDF로 만듦 (P-Q4) → `report/`에 커밋 `docs(report): 보고서 PDF` 〔4.1절 5번〕 | 표지에 학번 끝 4자리·이름 |
 | 20:30 | 최종 점검: `docs/TEST-PLAN.md` 4장 「12/14 최종 점검 목록」 **Z-01~Z-08**을 모두 실행함(`build-sha` = HEAD, **모든 트리거가 켜져 있는지 Supabase MCP로 확인**, RLS·권한, 채점용 계정 5개 로그인, 기본 기능 8가지, 실제 시간 채점 흐름, 키 노출, `db/schema.sql` 대조). 결과를 TEST-PLAN 5장에 적고 `final` 태그 전에 커밋 `docs: 최종 점검 결과` | Z-01~Z-08 모두 통과, 캡처 |
 | 21:00 | `git status` 깨끗함 → `git tag final` → `git push origin main --tags` 〔4.1절 4번 ①~③〕 | 깃허브에서 태그 확인 |
