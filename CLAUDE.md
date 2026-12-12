@@ -67,6 +67,7 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 | 종류 | 이름 | 쓰는 때 |
 |---|---|---|
 | 커스텀 명령어 | `/stage-check <단계>` (`.claude/commands/stage-check.md`) | 단계가 끝날 때 배포 앱에서 「끝 확인」 점검 |
+| 커스텀 명령어 | `/schema-export` (`.claude/commands/schema-export.md`) | 마감 판 `db/schema.sql`을 만들 때(12/14 15:00, PLAN 4장). Supabase MCP로 테이블·제약·정책·함수·트리거·권한을 읽기만 해 내보내고 DESIGN 3·4장과 다른 곳을 보고함(커밋하지 않음) 〔2.7.2항〕 |
 | 서브에이전트 | `security-reviewer` (`.claude/agents/security-reviewer.md`) | ① ③ ④ ⑤ ⑥ 끝, ⑦. 다른 사용자의 데이터를 읽거나 고치는 요청이 막히는지 검토(지적만 함, 읽기 도구만) |
 | 서브에이전트 | `test-runner` (`.claude/agents/test-runner.md`) | TEST-PLAN의 시험을 실행하고 통과/실패와 원문 위치만 돌려줌(코드를 고치지 않음) |
 | 스킬 | `evidence-record` (`.claude/skills/evidence-record/SKILL.md`) | 클로드의 결과가 실제와 다른 곳을 찾았을 때 |
