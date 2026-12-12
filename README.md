@@ -2,7 +2,7 @@
 
 Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenRouter
 
-> 첫판(② 단계). 쓰는 법은 기능을 만드는 ③~⑥ 단계에서 실제 화면에 맞춰 고침 〔4.2절 2번〕
+> 공고 4.2절 2번에 따라 앱 주소, 쓰는 법, 선택한 접근 제한 방식, 바꾼 DB 구조, 문서 경로를 적음
 
 ## 앱 주소
 
@@ -10,9 +10,20 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 
 ## 쓰는 법
 
-- 외부인(로그인하지 않음): 첫 화면에서 대회 목록을 보고, 대회를 눌러 대회 화면과 순위표를 봄
-- 출제자: 로그인 → 대회를 개최하고 자료와 문항(정답·기준·근거)을 넣음 → 초안을 승인함. 시작 시각이 지나면 대회·문항을 바꿀 수 없음
-- 응시자: 로그인 → 진행 중인 대회에서 응시를 시작해 5분 안에 제출함(5분이 지나 내면 지각 0점) → 대회가 끝나고 5분 뒤 내 답안에서 정답을 봄
+시각은 모두 한국 시각(KST)이고, 화면 아래에 `build-sha`(배포한 커밋)와 `submitter`가 있음
+
+- **외부인**(로그인하지 않음)
+  - 첫 화면에서 시작 전·진행 중·끝난 대회 목록을 한 화면에 봄
+  - 대회를 누르면 대회 정보와 순위표만 보임(문항·자료는 보이지 않음)
+  - 로그인은 「깃허브로 로그인」, 채점용 계정은 이메일·비밀번호로 함. 처음 가입하면 역할(출제자/응시자)과 이름을 한 번 고름
+- **출제자**
+  - 첫 화면의 「대회 개최」에서 이름과 시작·종료 시각(6분~24시간)을 정해 대회를 엶
+  - 대회 화면에서 자료를 저장하고 문항(선택지 4개, 정답, 판단 기준, 근거 문장, 근거의 출처)을 손으로 넣거나 「AI 초안 만들기」로 만든 뒤, 초안마다 「승인」을 누름(승인 문항 5~20개)
+  - 시작 시각이 지나면 대회·자료·문항을 바꿀 수 없고, 대회 화면에서 응시 목록(점수, 벗어난 횟수)을 봄. 출제자는 응시할 수 없음
+- **응시자**
+  - 진행 중인 대회 화면에서 「응시 시작」을 눌러 모든 문항을 한 화면에서 풀고 「답안 제출」을 누름. 새로 고침해도 같은 응시를 이어 풂
+  - 제한 시간은 시작부터 5분이고, 5분이 지나 내면 「지각」(0점, 순위표에 없음). 응시 화면을 벗어난 횟수가 기록됨
+  - 제출 뒤 대회 화면에서 내 점수와 내 답안을 보고, 대회가 끝나고 5분 뒤부터 문항마다 정답을 봄
 
 ## 접근 제한 방식
 
@@ -23,7 +34,7 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 
 ## DB 구조: 공고 2.7.3항 목록에 더한 것
 
-공고 2.7.3항의 테이블·열 이름은 바꾸지 않았고, 아래만 더함 (`db/migrations/0001_tables.sql`)
+공고 2.7.3항의 테이블·열 이름은 바꾸지 않았고(`qz_profiles.role`도 그대로), 테이블을 나누거나 열을 옮기지 않았음. 아래 테이블과 열만 더함 〔2.7.3항〕 (`db/migrations/0001_tables.sql`, `qz_ai_locks`만 `db/migrations/0012_ai_draft_lock.sql`)
 
 | 테이블 | 더한 열 | 쓰임 |
 |---|---|---|
@@ -38,7 +49,9 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 
 ## 문서
 
-모두 공고 3.3절 2번의 기본 경로에 있음: `docs/PRD.md`, `docs/DESIGN.md`, `docs/PLAN.md`, `docs/TEST-PLAN.md`, `.claude/commands/`, `.claude/skills/`
+단계별 문서는 모두 공고 3.3절 2번의 기본 경로에 있음: `docs/PRD.md`, `docs/DESIGN.md`, `docs/PLAN.md`, `docs/TEST-PLAN.md`, `.claude/commands/`, `.claude/skills/`
+
+- 그 밖: 서브에이전트 `.claude/agents/`, 마감 판 DB 정의 `db/schema.sql`(2.7.2항), DB 마이그레이션 `db/migrations/`, 시험 스크립트 `tests/`, 증거 기록 `report/evidence-log.md`
 
 ## 환경 변수
 

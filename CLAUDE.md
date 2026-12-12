@@ -113,3 +113,10 @@ Next.js(App Router, TypeScript) + Vercel + Supabase(Postgres·Auth·RLS) + OpenR
 - (⑥) 빈 글 판정을 서버 코드에서 다시 하지 말고 DB(`qz_norm_text`)에 맡김. JS `trim()`은 폭 없는 글자를 남김(E-10, E-04와 같은 종류)
 - (⑥) Playwright MCP `browser_run_code_unsafe` 안에서는 `import`·`require`로 파일을 읽을 수 없음. 시험 자료는 코드 안에서 만듦
 - (⑥) 키 검사는 건수를 출력만 하지 말고 커밋을 막아야 함: `n=$(git diff --cached | grep -cE '<키 목록>'); [ "$n" = 0 ] || { echo "키 검사 $n건, 커밋 안 함"; exit 1; }` 뒤에 `git commit`. 출력만 하고 `&&`로 이은 탓에 1건이 나와도 커밋·푸시됨(E-11)
+- (⑦) 시각은 짐작하지 말고 매번 `date -u`·`TZ=KST-9 date`로 구함. 12/12 23시대를 16~17시로 잘못 알아 원문 파일 이름·기록·캡처 안내를 고침
+- (⑦) 오래 기다리는 시험은 기다린 뒤 다시 로그인함(토큰이 끝남, E-13). Playwright MCP는 계정마다 격리 컨텍스트를 두고, 대회 화면에는 `logout`이 없어 로그인 상태는 첫 화면에서 봄
+- (⑦) `browser_run_code_unsafe`는 실행 사이에 값을 남기지 않음(`globalThis` 포함). 감시·확인은 한 실행 안에서 하고, MutationObserver는 측정마다 끊음. 뒤에 있는 탭은 rAF가 느려지므로 `bringToFront`
+- (⑦) Server Action 응답은 결과 글이 먼저, 다시 그린 화면이 뒤에 옴. `result`는 새 화면이 반영된 뒤 보이게 함(E-14)
+- (⑦) React 19 form action은 제출 뒤 입력 칸을 기본값으로 되돌림. 「막힘」 뒤 다시 낼 때는 칸을 모두 다시 채움(시험 대회 2개가 기본 시각으로 열렸음)
+- (⑦) 이중 잠금은 대회·문항 INSERT도 막음(0014), 이름 검사도 `qz_norm_text`로(E-15). 리뷰어 지적은 되돌리는 DO 블록으로 먼저 재현함
+- (⑦) 키 검사 정규식은 문서에 적은 정규식 글자와 카탈로그의 역할 이름(secret 키의 옛 이름과 같음)에도 걸림. 걸리면 커밋하지 않고 그 줄을 다른 말로 바꾸거나 빼고, 뺄지는 사용자에게 물음

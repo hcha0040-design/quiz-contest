@@ -254,6 +254,11 @@ auth.users 1─1 qz_profiles 1─* qz_contests 1─1 qz_contest_sources
     - 제출한 응시는 어떤 열도 바꿀 수 없고 지울 수 없음
   - `qz_profiles`: `role`, `display_name`은 바꿀 수 없음. 행을 지울 수 없음(계정을 지워 `auth.users` 행이 함께 지워지는 경우만 허용) (R-05, R-83, H-06)
   - 위 트리거는 2026-12-10 `security-reviewer` ① 지적 4번을 관리자 역할로 실행해 확인한 뒤 더함(고치기 전 판 `2804746`, 마이그레이션 `0009`)
+  - **추가 모양도 막음** (INSERT, E-08 원칙)
+    - `qz_attempts` 추가: `qz_start_attempt`가 넣는 모양만 허용. 제출 전(`submitted_at`·`score`·`is_late` 비어 있음), `leave_count = 0`, `started_at = now()`, 주인이 응시자, 진행 중인 대회 (R-03, R-36~R-38) — 마이그레이션 `0011`(E-08)
+    - `qz_attempt_items`: 수정 금지. 추가는 제출 전 응시에, 그 대회의 승인 문항만. 제출한 응시의 행은 지울 수 없음 (R-33, R-39) — `0011`(E-08)
+    - `qz_questions` 추가: `approved = false`·`approved_at` 비어 있는 초안만. 승인은 승인 함수로만 함 (R-21, R-25) — `0014`(`security-reviewer` ⑦ 지적 1)
+    - `qz_contests` 추가: 주인(`setter_id`)이 출제자이고 `starts_at`이 지금(분 단위) 이후일 때만 (R-10, R-12) — `0014`(⑦ 지적 1)
 - 대회 주인 여부는 `qz_is_contest_owner(contest_id)` 함수(SECURITY DEFINER)로 판정함. `setter_id` 열은 `anon`·`authenticated`에게 SELECT 권한을 주지 않음 (DQ-7)
 
 ### 4.2 테이블별 권한
@@ -289,6 +294,9 @@ auth.users 1─1 qz_profiles 1─* qz_contests 1─1 qz_contest_sources
 | `qz_responses` | 읽기 | ✕ | 자기 응시의 답만 (정오 정보 없음) | ✕ | ✕ (D-Q16) |
 | | 추가·수정 | ✕ | 함수 `qz_save_response`, `qz_submit_attempt` (제출 전. 제한 시간 5분이 지나도 동작) | ✕ | ✕ |
 | | 삭제 | ✕ | ✕ | ✕ | ✕ |
+| `qz_ai_locks` (0012, 7.1) | 읽기 | ✕ | ✕ | ✕ | ✕ |
+| | 추가·수정 | ✕ | ✕ | ✕ | 함수 `qz_begin_ai_draft` 안에서만 (시작 전, 대회마다 1행, `now()` + 65초) |
+| | 삭제 | ✕ | ✕ | ✕ | 함수 `qz_end_ai_draft` 안에서만, 대회 삭제와 함께 |
 | 순위표 (함수 `qz_get_leaderboard`) | 읽기 | ○ | ○ | ○ | ○ |
 | | 추가·수정·삭제 | ✕ | ✕ | ✕ | ✕ |
 
@@ -329,6 +337,9 @@ auth.users 1─1 qz_profiles 1─* qz_contests 1─1 qz_contest_sources
 | `qz_get_my_answers(contest_id)` | 로그인 사용자 | 건너뜀 | 응시 본인, 제출했을 것 | 점수, 문항별 본문·내가 고른 선택지. **`now() ≥ ends_at + 5분`일 때만** 정답 선택지 |
 | `qz_get_attempt_list(contest_id)` | 로그인 사용자 | 건너뜀 | 대회 주인 | 응시마다 이름, 시작·제출 시각, 상태, 점수, 이탈 횟수 |
 | `qz_is_contest_owner(contest_id)` | 로그인 사용자 | 건너뜀 | — | 호출자가 그 대회의 주인이면 `true`. `qz_contest_sources`·`qz_questions`의 RLS 정책 안에서 씀. RLS 정책은 요청한 사람의 권한으로 실행되므로 `authenticated`에게 실행 권한이 필요함. 돌려주는 값은 「호출자 자신이 주인인가」뿐이라 남의 정보가 새지 않음. 외부인에게는 주지 않음 |
+| `qz_begin_ai_draft(contest_id, text)` (0012) | 로그인 사용자 | 건너뜀 | 대회 주인, 시작 전, 자료가 `qz_norm_text` 기준으로 비지 않음, 같은 대회에 처리 중인 요청 없음(`qz_ai_locks`) | `qz_ai_locks`에 `now()` + 65초 표시를 두고 `qz_save_source`로 자료 저장 (7.1) |
+| `qz_end_ai_draft(contest_id)` (0012) | 로그인 사용자 | 건너뜀 | 대회 주인 | 그 대회의 `qz_ai_locks` 행 삭제 (7.1) |
+| `qz_norm_text(text)` (0010) | 없음(`postgres`만) | 해당 없음(`SECURITY DEFINER` 아님) | — | 폭 없는 글자를 지우고 공백 덩어리를 스페이스 1개로 바꾼 뒤 앞뒤를 뗀 글. 다른 함수 안에서 비었는지 검사·근거 비교에만 씀 (E-04) |
 | `qz_before_user_created(event)` | 없음(`supabase_auth_admin`만) | 해당 없음 | 공급자가 `github`인지 | 가입 훅 (9.3). 외부인·로그인 사용자는 부를 수 없음 |
 | 트리거 함수(4.1의 이중 잠금) | 없음 | 해당 없음 | 각 트리거의 조건 | 트리거로만 실행됨. 트리거가 실행될 때는 `EXECUTE` 권한을 검사하지 않으므로 회수해도 동작함 |
 
