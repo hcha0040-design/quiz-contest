@@ -8,7 +8,15 @@ import { blockedOr, timeBlockedOr } from '@/lib/rpc-error';
 import { isUuid } from '@/lib/contest';
 import { generateDrafts } from '@/lib/ai';
 
-export type ActionState = { result: string; ok?: boolean } | null;
+// refreshed: 이 동작이 revalidatePath를 불러, 다시 그린 대회 화면이 같은 응답에 뒤따라 옴.
+// 화면(ResultArea)은 그 화면(새 카드 목록·승인 상태)이 반영된 뒤에 result를 보임 (E-14)
+type Done = { result: string; ok?: boolean; refreshed?: boolean };
+export type ActionState = Done | null;
+
+// revalidatePath를 부른 뒤에 돌려주는 결과에만 씀 (E-14)
+function refreshed(state: Done): Done {
+  return { ...state, refreshed: true };
+}
 
 const NO_CONTEST = '막힘: 대회가 없습니다';
 
@@ -29,7 +37,7 @@ export async function updateContest(contestId: string, _prev: ActionState, formD
   });
   if (error) return { result: timeBlockedOr(error, '실패: 대회를 고치지 못했습니다') };
   revalidatePath(`/contests/${contestId}`);
-  return { result: '저장: 대회를 고쳤습니다' };
+  return refreshed({ result: '저장: 대회를 고쳤습니다' });
 }
 
 // 대회 삭제: 대회 주인, 시작 전 (R-16, D-Q18). 자료·문항은 DB가 함께 지움
@@ -53,12 +61,12 @@ export async function saveSource(contestId: string, _prev: ActionState, formData
   if (error) return { result: blockedOr(error, '실패: 자료를 저장하지 못했습니다') };
   revalidatePath(`/contests/${contestId}`);
   const reverted = Number((data as { reverted?: number } | null)?.reverted ?? 0);
-  return {
+  return refreshed({
     result:
       reverted > 0
         ? `저장: 자료를 저장했습니다. 근거가 자료에 없어진 승인 문항 ${reverted}개를 초안으로 되돌렸습니다`
         : '저장: 자료를 저장했습니다',
-  };
+  });
 }
 
 // AI 초안: 대회 주인, 시작 전 (R-23, R-23a, R-24, DESIGN 7.1) 〔2.5절 1번·2번〕〔2.6.4항 ai-draft〕
@@ -77,14 +85,15 @@ export async function aiDraft(contestId: string, sourceText: string): Promise<Ac
   if (beginError) return { result: blockedOr(beginError, '실패: 자료를 저장하지 못해 AI 초안을 만들지 않았습니다') };
   revalidatePath(`/contests/${contestId}`);
   try {
-    return await makeDrafts(supabase, contestId, String(sourceText), startedAt);
+    // 위에서 revalidatePath를 불렀으므로 성공·실패 모두 다시 그린 화면이 뒤따라 옴 (E-14)
+    return refreshed(await makeDrafts(supabase, contestId, String(sourceText), startedAt));
   } finally {
     const { error } = await supabase.rpc('qz_end_ai_draft', { p_contest_id: contestId });
     if (error) console.warn(`[ai] 처리 중 표시를 지우지 못함: ${error.message}`);
   }
 }
 
-async function makeDrafts(supabase: Awaited<ReturnType<typeof createClient>>, contestId: string, sourceText: string, startedAt: number): Promise<ActionState> {
+async function makeDrafts(supabase: Awaited<ReturnType<typeof createClient>>, contestId: string, sourceText: string, startedAt: number): Promise<Done> {
   const outcome = await generateDrafts(sourceText, startedAt);
   if (!outcome.ok) return { result: aiFailText(outcome.reason) };
 
@@ -142,7 +151,7 @@ export async function addQuestion(contestId: string, _prev: ActionState, formDat
   const { error } = await supabase.rpc('qz_add_question', { p_contest_id: contestId, ...questionArgs(formData), p_origin: 'manual' });
   if (error) return { result: blockedOr(error, '실패: 문항을 저장하지 못했습니다') };
   revalidatePath(`/contests/${contestId}`);
-  return { result: '저장: 초안으로 저장했습니다. 아래 초안 카드에서 승인할 수 있습니다', ok: true };
+  return refreshed({ result: '저장: 초안으로 저장했습니다. 아래 초안 카드에서 승인할 수 있습니다', ok: true });
 }
 
 // 초안 고치기: 대회 주인, 시작 전, 초안만 (R-27a, D-Q9)
@@ -152,7 +161,7 @@ export async function updateQuestion(contestId: string, questionId: string, _pre
   const { error } = await supabase.rpc('qz_update_question', { p_question_id: questionId, ...questionArgs(formData) });
   if (error) return { result: blockedOr(error, '실패: 문항을 고치지 못했습니다') };
   revalidatePath(`/contests/${contestId}`);
-  return { result: '저장: 초안을 고쳤습니다', ok: true };
+  return refreshed({ result: '저장: 초안을 고쳤습니다', ok: true });
 }
 
 // 초안 지우기: 대회 주인, 시작 전, 초안만 (R-27b, D-Q27)
@@ -162,7 +171,7 @@ export async function deleteQuestion(contestId: string, questionId: string): Pro
   const { error } = await supabase.rpc('qz_delete_question', { p_question_id: questionId });
   if (error) return { result: blockedOr(error, '실패: 문항을 지우지 못했습니다') };
   revalidatePath(`/contests/${contestId}`);
-  return { result: '저장: 초안을 지웠습니다', ok: true };
+  return refreshed({ result: '저장: 초안을 지웠습니다', ok: true });
 }
 
 // 승인: 대회 주인, 시작 전, 초안, 승인 조건 4가지(최상급→판단 기준, 근거가 자료에 그대로, 근거의 출처, 선택지 4개 서로 다름)와
@@ -173,7 +182,7 @@ export async function approveQuestion(contestId: string, questionId: string): Pr
   const { error } = await supabase.rpc('qz_approve_question', { p_question_id: questionId });
   if (error) return { result: blockedOr(error, '실패: 승인하지 못했습니다') };
   revalidatePath(`/contests/${contestId}`);
-  return { result: '저장: 승인했습니다', ok: true };
+  return refreshed({ result: '저장: 승인했습니다', ok: true });
 }
 
 // 승인 취소: 대회 주인, 시작 전, 승인 문항 (R-27, R-27a, D-Q9)
@@ -183,7 +192,7 @@ export async function unapproveQuestion(contestId: string, questionId: string): 
   const { error } = await supabase.rpc('qz_unapprove_question', { p_question_id: questionId });
   if (error) return { result: blockedOr(error, '실패: 승인을 취소하지 못했습니다') };
   revalidatePath(`/contests/${contestId}`);
-  return { result: '저장: 승인을 취소했습니다. 초안으로 돌아갔습니다', ok: true };
+  return refreshed({ result: '저장: 승인을 취소했습니다. 초안으로 돌아갔습니다', ok: true });
 }
 
 // 응시 시작: 응시자, 진행 중, 승인 문항 5~20개, 이 대회 응시 없음 (R-31, R-32, R-07, H-07, H-17) 〔2.2절 3번·4번〕

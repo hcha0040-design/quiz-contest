@@ -105,7 +105,11 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
       {lb.error ? <p>순위표를 읽지 못했습니다.</p> : <Leaderboard rows={leaderboard} />}
 
       {/* 주인·응시자 구역의 결과는 ResultArea가 보이는 result 하나에 모음 (rules-checker ④ 지적 1) */}
-      <ResultArea initialText={readErrors.length ? `실패: ${readErrors.join('·')}을 읽지 못했습니다` : null}>
+      {/* renderKey: 이 화면을 그릴 때마다 새 값. 동작의 result를 다시 그린 화면이 반영된 뒤에 보이는 데 씀 (E-14) */}
+      <ResultArea
+        initialText={readErrors.length ? `실패: ${readErrors.join('·')}을 읽지 못했습니다` : null}
+        renderKey={crypto.randomUUID()}
+      >
         {canStart ? <StartAttempt contestId={c.id} /> : null}
         {canResume ? (
           <section className="box">
