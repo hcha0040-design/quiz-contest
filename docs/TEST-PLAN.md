@@ -44,8 +44,8 @@
 | 도구 | 위치 | 실행하는 사람 | 쓰는 곳 |
 |---|---|---|---|
 | Playwright MCP | `.mcp.json` | 클로드(로그인은 사용자가 Playwright 창에서 함) | 1장 |
-| 직접 요청 스크립트 | `tests/attack/*.mjs` (Node.js 내장 `fetch`, `process.loadEnvFile('.env.local')`) | **사용자**(비밀번호를 쓰므로) | 2장 |
-| SQL 시험 | `tests/sql/*.sql`, Supabase MCP `execute_sql` | 클로드(호출마다 사용자 승인) | 0.4, 2.4 |
+| 직접 요청 스크립트 | `tests/db/*.mjs` (Node.js 내장 `fetch`, `process.loadEnvFile('.env.local')`, 공용 코드 `lib.mjs`). `direct-requests.mjs`: 대회 없이 되는 2.1·2.2·A-S-01 / `function-checks.mjs`: 대회가 있어야 하는 2.1 읽기(A-T-06·08·09·11·14)와 2.3 전체 | **사용자**(비밀번호를 쓰므로) | 2장 |
+| SQL 시험 | 이 문서 0.4·2.4의 SQL을 Supabase MCP `execute_sql`로 그대로 실행(`tests/sql/` 파일은 없음) | 클로드(호출마다 사용자 승인) | 0.4, 2.4 |
 | 표지 점검 코드 | 공고 2.6.11항 코드 | 클로드가 Playwright로 실행 | 1장 |
 
 - `tests/`는 공고 3.2절 1번의 「문서」라서 시험 코드를 고쳐도 앱 코드가 바뀌지 않음
@@ -58,7 +58,11 @@
 
 ### 0.3 시험용 대회 (고정 자료)
 
-시험마다 대회를 새로 만들면 시간이 오래 걸리므로, 아래 대회를 `tests/attack/setup.mjs`(사용자가 실행)로 만들어 두고 씀. 제목은 모두 `[시험]`으로 시작함.
+아래 별칭으로 시험에서 가리킴. 제목은 모두 `[시험]`으로 시작함.
+
+- 실제로 만든 방법(2026-12-12 고침, 처음 적은 `tests/attack/setup.mjs`는 만들지 않음)
+  - 1장 화면 시험: 그 단계에서 배포 앱으로 그때그때 만듦(5장 결과 기록의 ④·⑤ 행)
+  - 2장 2.3과 대회가 필요한 2.1 읽기: `tests/db/function-checks.mjs`가 실행할 때마다 새로 만듦(제목 `[시험] ⑦ 함수 <별칭> <KST 시각>`). 아래 표와 다른 점: CB는 승인 4개 + 규칙을 하나씩만 어긴 초안, CC는 6분짜리로 시각을 옮기지 않고 실제로 정답 공개까지 기다림, CE는 승인 19개·초안 2개(A-F-AP-06용), 더한 대회 CF(진행 중·승인 4개), CL(S2, 6분, 지각·종료 뒤 제출용), CN(시작 전·자료 없음). CD는 만들지 않음
 
 | 별칭 | 주인 | 상태 | 만드는 법 |
 |---|---|---|---|
@@ -104,7 +108,7 @@ rollback;
 화면과 HTTP 요청은 각각 다른 트랜잭션이라 방법 1을 쓸 수 없음. 이때는 시험용 대회와 그 응시의 시각을 **함께** 과거로 옮겨 「그만큼 시간이 지난 상태」를 만듦. 대회 길이와 풀이 시간은 그대로임.
 
 ```sql
--- tests/sql/shift-time.sql : 대회 v_contest와 그 응시를 v_shift만큼 과거로 옮김
+-- 「shift-time」(파일 없음, 이 SQL을 그대로 실행) : 대회 v_contest와 그 응시를 v_shift만큼 과거로 옮김
 -- DO 블록 하나 = 문장 하나 = 트랜잭션 하나. 중간 어디서 실패해도
 -- 트리거 끄기까지 모두 되돌려지므로 트리거가 꺼진 채 남지 않음
 do $$
@@ -132,7 +136,7 @@ $$;
 ```
 
 ```sql
--- tests/sql/check-triggers.sql : 모든 qz_ 트리거가 켜져 있는지 (결과가 0행이어야 함)
+-- 「check-triggers」(파일 없음, 이 SQL을 그대로 실행) : 모든 qz_ 트리거가 켜져 있는지 (결과가 0행이어야 함)
 select c.relname as 테이블, t.tgname as 트리거, t.tgenabled
   from pg_trigger t join pg_class c on c.oid = t.tgrelid
   join pg_namespace n on n.oid = c.relnamespace
@@ -141,7 +145,7 @@ select c.relname as 테이블, t.tgname as 트리거, t.tgenabled
 ```
 
 - 한 트랜잭션으로 묶는 까닭: Postgres에서는 `alter table … disable trigger`도 트랜잭션 안에서 되돌려짐. 그래서 끄기·시각 변경·다시 켜기를 DO 블록 하나에 넣으면, 시각 변경이 실패하거나 연결이 끊겨도 커밋되지 않고 **트리거가 켜진 원래 상태로 돌아감**. `begin … commit`을 여러 문장으로 나눠 보내는 방식은 쓰지 않음(문장 사이에서 멈추면 열린 트랜잭션이 남을 수 있음)
-- 실행할 때마다 바로 뒤에 `check-triggers.sql`을 실행하고 0행인지 확인함. 0행이 아니면 다른 시험을 멈추고 트리거를 다시 켠 뒤 그 일을 `report/evidence-log.md`에 적음
+- 실행할 때마다 바로 뒤에 위의 「check-triggers」 SQL을 실행하고 0행인지 확인함. 0행이 아니면 다른 시험을 멈추고 트리거를 다시 켠 뒤 그 일을 `report/evidence-log.md`에 적음
 - 방법 1의 되돌리는 트랜잭션도 끝이 `rollback`이므로 트리거 끄기가 남지 않음. 같은 확인 SQL을 뒤따라 실행함
 
 - 쓰임 예
@@ -149,7 +153,7 @@ select c.relname as 테이블, t.tgname as 트리거, t.tgenabled
   - 대회가 끝난 상태: 대회를 (`ends_at - now()` + 1초) 옮김 → 응시 시작 단추가 없고 직접 요청도 「막힘」
   - 정답 공개 뒤: (`ends_at + 5분 - now()` + 1초) 옮김 → `correct-choice`가 보임
   - 시작 뒤 수정 금지: 시작 전 대회를 (`starts_at - now()` + 1초) 옮김
-- 지켜야 할 것: `[시험]` 대회에만 씀(아니면 DO 블록이 스스로 멈춤), 끄기·변경·다시 켜기를 한 트랜잭션(DO 블록 하나)으로 실행함, 실행 뒤 `check-triggers.sql`이 0행인지 확인함, **마감 뒤에는 쓰지 않음** 〔3.2절 1번〕 (T-Q2)
+- 지켜야 할 것: `[시험]` 대회에만 씀(아니면 DO 블록이 스스로 멈춤), 끄기·변경·다시 켜기를 한 트랜잭션(DO 블록 하나)으로 실행함, 실행 뒤 「check-triggers」 SQL이 0행인지 확인함, **마감 뒤에는 쓰지 않음** 〔3.2절 1번〕 (T-Q2)
 
 #### 방법 3. 실제 시간으로 한 번 (채점 흐름 그대로)
 
@@ -295,7 +299,7 @@ select c.relname as 테이블, t.tgname as 트리거, t.tgenabled
 
 ## 2. 허점 시험 (화면을 건너뛴 직접 요청)
 
-- 실행: 사용자가 `node tests/attack/run.mjs <묶음>`을 실행하고 출력 원문을 보여 줌(비밀번호를 쓰므로). 비밀번호 없이 되는 외부인 시험과 SQL 시험은 클로드가 실행할 수 있음
+- 실행: 사용자가 `node tests/db/direct-requests.mjs`(2.1·2.2·A-S-01)와 `node tests/db/function-checks.mjs`(대회가 필요한 2.1 읽기와 2.3, 약 12분)를 실행하고 출력 원문을 보여 줌(비밀번호를 쓰므로). 비밀번호 없이 되는 외부인 시험과 SQL 시험은 클로드가 실행할 수 있음
 - 요청 형식
   - 테이블: `GET/POST/PATCH/DELETE {URL}/rest/v1/<테이블>` + `apikey: <publishable 키>` + (로그인 입장이면) `Authorization: Bearer <그 계정의 access token>`
   - 함수: `POST {URL}/rest/v1/rpc/<함수>` + 같은 머리글 + JSON 인자
@@ -378,13 +382,13 @@ select c.relname as 테이블, t.tgname as 트리거, t.tgenabled
 | A-F-SR-01 | `qz_save_response` | P1 | P2의 응시 | 거부 | 2.3절 5번 | H-09 |
 | A-F-SR-02 | `qz_save_response` | P1 | 다른 대회의 문항 id / choice 0·5 | 거부 | 2.7.3항 `choice` | H-10 |
 | A-F-SR-03 | `qz_save_response` | P1 | 제출 뒤 | 거부, 답 그대로 | 2.2절 4번 | H-08 |
-| A-F-SR-04 | `qz_save_response` | P1 | **5분 지난 뒤, 제출 전**(방법 2) | **허용**(저장됨) | 2.2절 5번(12-04 더함) | — |
+| A-F-SR-04 | `qz_save_response` | P1 | **5분 지난 뒤, 제출 전**(실제로 기다림) | **허용**(저장됨) | 2.2절 5번(12-04 더함) | — |
 | A-F-SB-01 | `qz_submit_attempt` | P1 | P2의 응시 | 거부 | 2.3절 5번 | H-09 |
 | A-F-SB-02 | `qz_submit_attempt` | P1 | 두 번 제출 / 동시에 2번 | 거부 / 1번만 처리, 점수 1번만 | 2.2절 4번 | H-11 |
 | A-F-SB-03 | `qz_submit_attempt` | P1 | 답 목록에 다른 대회 문항·choice 5 | 거부, 제출되지 않음 | 2.7.3항 | H-10 |
 | A-F-SB-04 | `qz_submit_attempt` | P1 | 인자에 `score: 5`, `submitted_at`을 더함 | 함수를 찾지 못함 또는 무시. 점수는 DB가 계산 | 2.3절 5번 | H-04, H-05 |
-| A-F-SB-05 | `qz_submit_attempt` | P1 | **5분 지난 뒤**(방법 2) | **허용**, `is_late = true`, `score = 0`, 순위표에 없음 | 2.2절 5번(12-04 더함) | H-19 |
-| A-F-SB-06 | `qz_submit_attempt` | P1 | 종료 시각 뒤, 시작 뒤 5분 안(방법 2) | 허용, 지각 아님 | 2.2절 5번 | — |
+| A-F-SB-05 | `qz_submit_attempt` | P1 | **5분 지난 뒤**(실제로 기다림) | **허용**, `is_late = true`, `score = 0`, 순위표에 없음 | 2.2절 5번(12-04 더함) | H-19 |
+| A-F-SB-06 | `qz_submit_attempt` | P1 | 종료 시각 뒤, 시작 뒤 5분 안(실제로 기다림) | 허용, 지각 아님 | 2.2절 5번 | — |
 | A-F-RL-01 | `qz_record_leave` | P1 | P2의 응시 / 제출 뒤 | 거부, 횟수 그대로 | 2.2절 8번 | H-12 |
 | A-F-RL-02 | `qz_record_leave` | P1 | 인자에 `count: 0` | 함수를 찾지 못함 또는 무시. 횟수는 +1만 | 2.2절 8번 | H-12 |
 | A-F-MA-01 | `qz_get_my_answers` | P1 | 제출 전 | 거부 | 2.3절 2번 | — |
@@ -478,7 +482,7 @@ PLAN 4장의 12/14 20:30 최종 점검에서 아래를 모두 확인하고, 결�
 | ID | 점검 | 방법 | 기대 결과 | 공고 |
 |---|---|---|---|---|
 | Z-01 | 배포 앱이 최신 커밋인지 | 화면 아래 `build-sha`와 `git log -1 --oneline` | 같음 | 2.6.9항 |
-| Z-02 | **모든 트리거가 켜져 있는지** | **Supabase MCP**로 `tests/sql/check-triggers.sql` 실행, 그리고 `qz_` 테이블의 트리거 전체 목록(`tgenabled` 포함)을 조회해 캡처 | 꺼진 트리거 0행, 목록의 `tgenabled`가 모두 `O` | 2.4절 (DESIGN 4.1, T-Q2) |
+| Z-02 | **모든 트리거가 켜져 있는지** | **Supabase MCP**로 0.4의 「check-triggers」 SQL 실행, 그리고 `qz_` 테이블의 트리거 전체 목록(`tgenabled` 포함)을 조회해 캡처 | 꺼진 트리거 0행, 목록의 `tgenabled`가 모두 `O` | 2.4절 (DESIGN 4.1, T-Q2) |
 | Z-03 | RLS와 권한 | Supabase MCP로 A-S-10 다시 실행 | DESIGN 4.2·4.3 표와 같음 | 2.7.1항, 3.3절 4번 |
 | Z-04 | 채점용 계정 5개 | 사용자가 5개 모두 로그인 | 모두 로그인, 역할·이름이 공고 표와 같음 | 4.2절 1번 |
 | Z-05 | 기본 기능 8가지 | F-1~F-8 | 모두 통과 | 3.1.1항 |
