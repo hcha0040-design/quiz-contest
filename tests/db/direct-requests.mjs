@@ -1,7 +1,7 @@
 // ① 화면을 건너뛴 직접 요청 시험 중 시험용 대회가 없어도 되는 부분 (PLAN ① 끝 확인, TEST-PLAN 2.1·2.2·2.5)
 // 실행: 사용자 node tests/db/direct-requests.mjs (외부인 + 채점용 계정 5개)
 //       클로드 node tests/db/direct-requests.mjs --anon-only (외부인만, .env.local을 읽지 않음)
-// 대회·문항이 있어야 뜻이 있는 읽기 시험(A-T-06, 08, 09, 11, 14)과 함수 안의 검사(2.3)는 시험용 대회(0.3)를 만든 뒤 함
+// 대회·문항이 있어야 뜻이 있는 읽기 시험(A-T-06, 08, 09, 11, 14의 로그인 입장)과 함수 안의 검사(2.3 A-F-*)는 tests/db/function-checks.mjs 가 함
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import {
