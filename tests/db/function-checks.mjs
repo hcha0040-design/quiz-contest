@@ -36,6 +36,7 @@ async function sleepUntil(t, why) {
     log(`… ${why}: ${kst(new Date(t))}까지 ${Math.ceil(ms / 1000)}초 기다림`);
     await sleep(ms);
   }
+  await relogin(why);
 }
 // 거부 판정 + 뒤따르는 조회가 그대로인지
 async function expectBlocked(id, who, name, args, token, snapFn, label = '거부 막힘(P0001), DB 그대로') {
@@ -64,7 +65,21 @@ for (const alias of Object.keys(ACCOUNTS)) {
   U[alias] = l.userId;
   log(`[LOGIN] ${alias}  → ${l.res.status} (본문은 찍지 않음: 토큰이 들어 있음)`);
 }
-const { S1, S2, P1, P2, P3 } = T;
+let { S1, S2, P1, P2, P3 } = T;
+// 기다린 뒤에는 다시 로그인함: 토큰은 1시간이면 만료되고, 기다리는 동안 PC가 잠들면 그 시간을 넘길 수 있음(E-13 실행에서 MA-03·STA-03이 401 JWT expired)
+async function relogin(why) {
+  for (const alias of Object.keys(ACCOUNTS)) {
+    const l = await login(alias);
+    if (!l.token) {
+      check('LOGIN', alias, 'POST', '/auth/v1/token?grant_type=password', { ...l.res, text: '(본문은 찍지 않음)' }, '200, 토큰 받음', false);
+      footer();
+      process.exit();
+    }
+    T[alias] = l.token;
+  }
+  ({ S1, S2, P1, P2, P3 } = T);
+  log(`[LOGIN] 5개 계정 다시 로그인 (${why}, ${kst()})`);
+}
 
 // ---- 시험용 대회 만들기 (TEST-PLAN 0.3) ----
 const tag = kst().slice(5, 16);
@@ -259,12 +274,16 @@ log(`[준비] 응시 CC P1 ${ccP1} / CC P2 ${ccP2} / CL P1 ${clP1} / CA P2 ${caP
 // 테이블 읽기 (2.1)
 {
   const pairs = [['AN', null], ['P1', P1], ['S2', S2], ['S1', S1]];
+  // A-T-14: P1에게는 앞 단계 시험의 응시도 있으므로, 「이번 실행의 응시」가 아니라 「행마다 P1의 응시」인지 봄 (E-13)
+  // P1이 읽을 수 있는 응시(qz_attempts, RLS) 가운데 player_id가 P1인 것만 모으고, 남의 응시의 답이면 이 목록에 없으므로 실패함
+  const p1Attempts = new Set(rows(await get('/rest/v1/qz_attempts?select=id,player_id', P1)).filter((a) => a.player_id === U.P1).map((a) => a.id));
+  log(`[A-T-14 준비] P1이 읽은 자기 응시 ${p1Attempts.size}개`);
   const expect = {
     'A-T-06': { p: `/rest/v1/qz_contest_sources?contest_id=eq.${CB.id}&select=*`, S1: (x) => x.length === 1 },
     'A-T-08': { p: `/rest/v1/qz_questions?contest_id=in.(${CA.id},${CB.id})&select=*`, S1: (x) => x.length > 0 },
     'A-T-09': { p: `/rest/v1/qz_questions?contest_id=eq.${CA.id}&select=correct_choice`, S1: (x) => x.length === 6 },
     'A-T-11': { p: `/rest/v1/qz_attempts?contest_id=in.(${CA.id},${CC.id})&select=*`, P1: (x) => x.length === 2 && x.every((a) => a.player_id === U.P1), S1: (x) => x.length === 0 },
-    'A-T-14': { p: `/rest/v1/qz_responses?select=*`, P1: (x) => x.length > 0 && x.every((a) => [ccP1, caP1, clP1].includes(a.attempt_id)), S1: (x) => x.length === 0 },
+    'A-T-14': { p: `/rest/v1/qz_responses?select=*`, P1: (x) => x.filter((a) => a.attempt_id === ccP1).length === 5 && x.every((a) => p1Attempts.has(a.attempt_id)), S1: (x) => x.length === 0 },
   };
   for (const [id, e] of Object.entries(expect)) {
     for (const [who, tk] of pairs) {
