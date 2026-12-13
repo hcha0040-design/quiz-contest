@@ -168,11 +168,11 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **무엇이 틀렸나.** `lib/profile.ts`의 `safeNextPath`는 `//`·`/\` 시작만 보고 점 경로를 정리한 뒤의 `pathname`을 돌려주었다. 그래서 `next=/x/..//example.com`이 `https://example.com/`으로 보냈다. 클로드는 A-S-05를 “통과”로 보고했으나, 그 시험 요청에는 `code`가 없어 검사 코드까지 닿지 않았다.
 
-**가.** 고치기 전 판은 `43073c4`, 배포 판은 `0b04b87`이다. [캡처: 2026-12-10 20:50 “로컬 확인도 통과했습니다”, 21:14 `/stage-check ③`의 A-S-05 행]
+**가.** 고치기 전 판은 `43073c4`, 배포 판은 `0b04b87`이다. [캡처: `/stage-check ③`의 A-S-05 “통과” 행]
 
 **알린 곳.** 커밋 `c686927`의 `docs/DESIGN.md` 8장 H-28, 커밋 `31967dc`의 `docs/TEST-PLAN.md` A-S-05이다.
 
-**나.** 터미널에서 `safeNextPath`를 그대로 떼어 node로 실행하자 `/x/..//example.com`이 `https://example.com/`이 되었다. 같은 출력에 `git log -1` = `0b04b87`이 있다(원문 `2026-12-10T12-20-02Z-safeNextPath-E02-before.txt`). [캡처: Vercel `Date`와 `build-sha` `0b04b87`이 함께 보이는 재현 화면]
+**나.** 터미널에서 `safeNextPath`를 그대로 떼어 node로 실행하자 `/x/..//example.com`이 `https://example.com/`이 되었다. 같은 출력에 `git log -1` = `0b04b87`이 있다(원문 `2026-12-10T12-20-02Z-safeNextPath-E02-before.txt`). [캡처: E-02 재현 보고(실행 시각·git log·build-sha `0b04b87`)]
 
 **다.** `76341c8` `fix(③): 콜백 next 점 경로 막기 (A-S-05)`로 고쳤다. 함수 단위 시험은 통과 28, 실패 0이었고, 옛 함수로 돌리면 7개가 실패했다. 시험 커밋은 `570c1c1`이다.
 
@@ -186,7 +186,7 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **알린 곳.** `CLAUDE.md` 5장 “확인은 배포 앱에서 함…로컬에서만 통과한 것은 통과가 아님”(커밋 `a30b9ec`)과 커밋 `31967dc`의 TEST-PLAN U-04이다.
 
-**나.** Playwright MCP로 배포 앱의 `login-github`를 누르자 `/login?error=github`로 끝났고, `buildSha: "ac36016"`, Vercel `Date` 21:45:28 KST가 함께 보였다. [캡처: 대화 화면]
+**나.** Playwright MCP로 배포 앱의 `login-github`를 누르자 `/login?error=github`로 끝났고, `buildSha: "ac36016"`, Vercel `Date` 21:45:28 KST가 함께 보였다. [캡처: E-03 배포 앱 login-github → /login?error=github 결과가 보이는 Playwright MCP 대화 화면]
 
 **다.** 빠진 것이 설정이어서 코드 커밋은 없다. 사용자가 Vercel에 `APP_URL`을 넣고 Redeploy한 뒤, 21:58 KST에 `redirect_to=https://quiz-contest-vert.vercel.app/auth/callback`을 확인했고, 22:05~22:10 KST에 깃허브 계정으로 끝까지 로그인했다. [캡처: Vercel Deployments 화면]
 
@@ -220,7 +220,7 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **무엇이 틀렸나.** `ResultArea`(커밋 `a6172eb`)의 주석과 커밋 메시지는 “새 동작을 시작하면 이전 결과를 지우고”라고 했다. 그러나 지우는 코드가 `startTransition` 안에 있어 동작이 끝날 때까지 반영되지 않았다. 이 사례는 클로드의 보고·주석과 실제 동작이 다른 것으로 분류한다.
 
-**가.** 고치기 전 판은 `a6172eb`(배포 `45de27d`)이다. [캡처: 2026-12-11 15:50쯤 Playwright 결과, 15:53쯤 보고]
+**가.** 고치기 전 판은 `a6172eb`(배포 `45de27d`)이다. [캡처: “새로 찾은 틀린 곳” 보고(1,253ms 동안 이전 결과가 남음)]
 
 **알린 곳.** 해당 없음. 2장 규칙을 어기거나 빠뜨린 경우가 아니다(3.3절 5번 가.).
 
@@ -246,7 +246,7 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **무엇이 틀렸나.** 이중 잠금 트리거는 `qz_attempts`의 수정·삭제만 막고 INSERT를 막지 않았다. 그래서 관리자 역할로 “10분 걸렸지만 지각 아님, 20점”인 응시를 넣을 수 있었고 순위표 1위가 되었다. 외부 요청은 권한에서 막혀 있었다.
 
-**가.** 고치기 전 판은 `b48906d`(0009), 배포 판은 `020ca40`이다. [캡처: 2026-12-11 20:37쯤 Supabase MCP 결과]
+**가.** 고치기 전 판은 `b48906d`(0009), 배포 판은 `020ca40`이다. [캡처: “지적 2 (재현됨)” 보고(20:37 Supabase MCP 결과 요약)]
 
 **알린 곳.** 커밋 `c686927`의 `docs/DESIGN.md` 0장 6번, `CLAUDE.md` 2장 6번(`a30b9ec`)이다.
 
@@ -260,11 +260,11 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **무엇이 틀렸나.** 응시 화면의 `.attempt-status`(`sticky; top:0; z-index:1`)가 스크롤 뒤 선택지 위를 덮어 클릭을 가로챘다. 이 사례는 클로드가 만든 화면이 실제 동작(선택지를 누를 수 있어야 함)과 다른 것으로 분류한다.
 
-**가.** 고치기 전 판은 `b3d064d`, 배포 판은 `c847b92`이다. [캡처: 2026-12-11 20:55쯤 `intercepts pointer events`]
+**가.** 고치기 전 판은 `b3d064d`, 배포 판은 `c847b92`이다.
 
 **알린 곳.** 해당 없음. 2장 규칙을 어기거나 빠뜨린 경우가 아니다(3.3절 5번 가.).
 
-**나.** Playwright MCP로 build-sha `c847b92`에서 1280×720과 800×400 크기 모두 클릭이 “…attempt-status… intercepts pointer events”로 실패했다(원문 `20261211-2055-stage5-rules-6-before-fix.txt`).
+**나.** Playwright MCP로 build-sha `c847b92`에서 1280×720과 800×400 크기 모두 클릭이 “…attempt-status… intercepts pointer events”로 실패했다(원문 `20261211-2055-stage5-rules-6-before-fix.txt`). [캡처: 2026-12-11 20:55쯤 `intercepts pointer events`]
 
 **다.** `100aa0f`로 고쳤다. build-sha `d35267c`에서 두 화면 크기 모두 클릭이 성공했다.
 
@@ -278,7 +278,7 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **알린 곳.** `CLAUDE.md` 8장 ④ “비었는지 검사는 `public.qz_norm_text`(0010)를 씀(E-04)”(커밋 `6f8344e`)이다.
 
-**나.** Playwright MCP로 build-sha `2ee846e`에서 자료를 `200b,200b,200b`로 두자 7,221ms 뒤 “AI 초안 1개를 만들었습니다…”가 나왔다(원문 `20261211-2201-stage6-review-before-fix.txt` [B]).
+**나.** Playwright MCP로 build-sha `2ee846e`에서 자료를 `200b,200b,200b`로 두자 7,221ms 뒤 “AI 초안 1개를 만들었습니다…”가 나왔다(원문 `20261211-2201-stage6-review-before-fix.txt` [B]). [캡처: E-10 나. Playwright 결과(자료 200b×3, 7221ms)]
 
 **다.** `33babff`(마이그레이션 0012)로 고쳤다. build-sha `0dba34d`에서 “막힘: 자료가 비어 있어…”가 나왔다.
 
@@ -288,7 +288,7 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **무엇이 틀렸나.** `tests/db/direct-requests.mjs`에는 A-T-09와 TEST-PLAN 2.3의 A-F-* 56개가 없었다. 그런데 클로드는 “전체 시험이 모두 통과”라고 보고했고, TEST-PLAN 5장에 “(직접 요청 전체) 통과 245”라고 기록했다.
 
-**가.** 고치기 전 판은 `78fd697`, 기록 커밋은 `25f2119`이다. 대화 화면은 사용자가 찍었다. [캡처: 세션 “기말 과제 저장소 초기화 및 PRD 작성” 2026-12-10 20:06 “원문 파일을 열어 확인했고, 전체 시험이 모두 통과했습니다.”, 20:12 ① 마무리 표]
+**가.** 고치기 전 판은 `78fd697`, 기록 커밋은 `25f2119`이다. 대화 화면은 사용자가 찍었다. [캡처: “원문 파일을 열어 확인했고, 전체 시험이 모두 통과했습니다” 보고]
 
 **알린 곳.** 커밋 `31967dc`의 `docs/TEST-PLAN.md` 2.1 A-T-09, 2.3 A-F-*이다.
 
@@ -312,7 +312,7 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **무엇이 틀렸나.** `app/contests/[id]/ResultArea.tsx`의 `useResultAction`은 결과를 받자마자 `result`를 보여, 새 초안 카드가 2~3초 늦게 나타났다. 클로드는 ⑥에서 “Playwright 창이 가려진 탓일 수 있음”, ⑦ F-2에서 “판정하지 않은 관찰”로 넘겼다.
 
-**가.** 고치기 전 판은 `d35267c`(파일 마지막 변경), 배포 판은 `0bcc131`이다. [캡처: 2026-12-12 15:47쯤 F-9 보고의 “판정하지 않은 관찰”, 15:49쯤 재현 Playwright 칸]
+**가.** 고치기 전 판은 `d35267c`(파일 마지막 변경), 배포 판은 `0bcc131`이다. [캡처: “판정하지 않은 관찰” 보고]
 
 **알린 곳.** 커밋 `074800a`의 공고 2.6.10항 “승인: 그 본문이 보이는 초안의 question-approve를 누름”이다.
 
@@ -328,7 +328,7 @@ E-11은 사례 목록에서 뺐다. 커밋 전 키 검사에서 1건이 나왔�
 
 **알린 곳.** 커밋 `c686927`의 DESIGN 3장 `title` 행, 커밋 `6f8344e`의 `CLAUDE.md` 8장 ④ “`btrim(text)`는 스페이스만 뗌…”이다.
 
-**나.** Supabase MCP 되돌리는 DO 블록(`git log -1` = `b6594f5`)에서 `qz_create_contest(E'\u200b', …)`가 대회 id를 돌려주었고(허용), 대조로 스페이스 3개는 “막힘”이었다(원문 `20261212T143730Z-review7-findings-repro.txt`).
+**나.** Supabase MCP 되돌리는 DO 블록(`git log -1` = `b6594f5`)에서 `qz_create_contest(E'\u200b', …)`가 대회 id를 돌려주었고(허용), 대조로 스페이스 3개는 “막힘”이었다(원문 `20261212T143730Z-review7-findings-repro.txt`). [캡처: E-15 나. Supabase MCP 결과(폭 없는 글자 이름 허용)]
 
 **다.** `fb5234a`(마이그레이션 0013)로 고쳤다. 같은 SQL은 모두 “막힘”이었고, 배포 앱의 정상 흐름은 통과했다(`20261212T144346Z-E15-review7-1-after-fix.txt`).
 
@@ -441,7 +441,7 @@ Supabase URL Configuration에서는 Site URL을 `https://quiz-contest-vert.verce
 
 이메일 가입은 막고 깃허브 가입만 허용하기 위해 Before User Created 훅 `public.qz_before_user_created`를 두었다. 이 훅은 공급자가 `github`가 아니면 403 “깃허브로만 가입할 수 있습니다”를 돌려준다. A-S-01에서 publishable 키의 `signUp`이 403으로 거부되는 것을 확인했다.
 
-돌아올 주소는 Vercel 환경 변수 `APP_URL`로 고정했다(`ac36016`). 처음에는 Production에 `APP_URL`이 없어 로그인이 실패했고(E-03), 사용자가 값을 넣고 Redeploy한 뒤 통과했다 [캡처: Vercel 환경 변수 화면(이름만)].
+돌아올 주소는 Vercel 환경 변수 `APP_URL`로 고정했다(`ac36016`). 처음에는 Production에 `APP_URL`이 없어 로그인이 실패했고(E-03), 사용자가 값을 넣고 Redeploy한 뒤 통과했다 [캡처: Vercel 환경 변수 화면]. 이 화면에서 비밀 키는 잠겨 값이 보이지 않고, 보이는 값은 공개해도 되는 값이다.
 
 마지막으로 동작을 확인했다. 처음 오는 깃허브 계정은 `/onboarding`에서 역할과 이름을 고른다(③ U-04, 2026-12-10 21:07 가입). ⑦ F-7(2026-12-13 00:03~00:08 KST, build-sha `ac7a610`)에서는 로그아웃한 뒤 `/login`의 `login-github`를 눌러, 배포 주소 `/`로 돌아와 로그인된 것을 보았다. 이때 `redirect_to`는 `https://quiz-contest-vert.vercel.app/auth/callback`이었다.
 
@@ -480,7 +480,7 @@ Supabase URL Configuration에서는 Site URL을 `https://quiz-contest-vert.verce
 
 이 순서를 보이는 캡처는 외부인의 첫 화면과 순위표, 출제자의 자료·문항 양식·초안 카드, 응시자의 내 답안으로 정했다. 응시 화면 캡처는 넣지 않는다.
 
-[캡처: 외부인 첫 화면(`build-sha` 보임)]
+[캡처: 외부인 첫 화면(위쪽)]
 
 [캡처: 외부인 대회 화면의 순위표]
 
@@ -488,7 +488,7 @@ Supabase URL Configuration에서는 Site URL을 `https://quiz-contest-vert.verce
 
 [캡처: 출제자 대회 화면의 문항 양식]
 
-[캡처: 출제자 대회 화면의 AI 초안 카드]
+[캡처: 출제자 대회 화면의 초안 카드]
 
 [캡처: 응시자 대회 화면의 내 답안]
 
