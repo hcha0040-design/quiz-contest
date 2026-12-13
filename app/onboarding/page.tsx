@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getMyProfile } from '@/lib/profile';
@@ -20,6 +21,9 @@ export default async function OnboardingPage() {
 
   return (
     <>
+      <p>
+        <Link href="/">← 첫 화면</Link>
+      </p>
       <h1>역할과 이름 정하기</h1>
       <OnboardingForm defaultName={defaultName} />
     </>

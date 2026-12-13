@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import LoginForm from './LoginForm';
@@ -19,6 +20,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
+      <p>
+        <Link href="/">← 첫 화면</Link>
+      </p>
       <h1>로그인</h1>
       <LoginForm initialResult={(error && ERRORS[error]) || null} />
     </>
