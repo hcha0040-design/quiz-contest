@@ -136,11 +136,11 @@
 
 공고 3.3절 4번이 요구한 대화 화면 3가지는 다음 장면으로 정했다.
 
-첫째, Playwright MCP로 배포 앱의 기능을 시험한 대화 화면은 E-07 재현 장면(2026-12-11 20:4x KST)이다. 응시 화면에서 이동이 취소된 뒤 다른 탭으로 옮겨도 벗어난 횟수가 5에서 늘지 않는 결과가 Playwright MCP 칸에 보인다(build-sha `020ca40`, 원문 `20261211-2038-stage5-review-1-before-fix.txt`). [캡처: E-07 재현 Playwright MCP 칸, 세션 이름·시각]
+첫째, Playwright MCP로 배포 앱의 기능을 시험한 대화 화면은 E-07 재현 장면(2026-12-11 20:37~20:38 KST)이다. 응시 화면에서 이동이 취소된 뒤 다른 탭으로 옮겨도 벗어난 횟수가 5에서 늘지 않는 결과가 Playwright MCP 칸에 보인다(build-sha `020ca40`, 원문 `20261211-2038-stage5-review-1-before-fix.txt`). [캡처: E-07 재현 Playwright MCP 칸, 세션 이름·시각]
 
-둘째, Supabase MCP로 테이블과 접근 설정을 확인한 대화 화면은 E-01을 고친 뒤 새 함수의 실행 권한을 확인한 장면(2026-12-10 20:1x KST)이다. `execute_sql` 결과에 `anon_execute=f`가 보인다. [캡처: E-01 고친 뒤 `anon_execute=f` 확인 `execute_sql` 칸, 세션 이름·시각]
+둘째, Supabase MCP로 테이블과 접근 설정을 확인한 대화 화면은 E-01을 고친 뒤 새 함수의 실행 권한을 확인한 장면(2026-12-10 19:34·19:36 KST)이다. `execute_sql` 결과에 `anon_execute=f`가 보인다. [캡처: E-01 고친 뒤 `anon_execute=f` 확인 `execute_sql` 칸, 세션 이름·시각]
 
-셋째, 클로드에게 시켜 Supabase MCP로 접근 설정을 바꾼 대화 화면은 마이그레이션 0011을 적용한 장면(2026-12-11 20:52 KST)이다. 제출된 응시를 INSERT로 바로 만드는 것을 트리거로 막은 변경이며(E-08), `apply_migration` 호출과 사용자 승인이 보인다. [캡처: 0011 `apply_migration` 칸, 세션 이름·시각]
+셋째, 클로드에게 시켜 Supabase MCP로 접근 설정을 바꾼 대화 화면은 마이그레이션 0011을 적용한 장면(2026-12-11 20:48 KST 이전, 다시 시험한 20:48 KST보다 앞섬)이다. 제출된 응시를 INSERT로 바로 만드는 것을 트리거로 막은 변경이며(E-08), `apply_migration` 호출과 사용자 승인이 보인다. [캡처: 0011 `apply_migration` 칸, 세션 이름·시각]
 
 ---
 
