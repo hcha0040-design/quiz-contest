@@ -1,8 +1,9 @@
 -- db/schema.sql — 배포 DB의 앱 정의(공고 2.7.2항 「마감 판의 DB 정의는 db/schema.sql로」, R-95, PLAN 4장)
--- 내보낸 시각: DB now() 2026-12-12 15:01:20.138546+00 = 2026-12-13 00:01 KST (파일 작성 2026-12-12 15:02:03 UTC / 2026-12-13 00:02:04 KST)
--- 저장소: git log -1 --oneline = ac7a610 docs(⑦): PLAN 4장 테이블 수와 추가 테이블을 실제와 맞춤, 마지막 마이그레이션 0014_contest_question_insert_locks.sql
--- 만든 방법: Supabase MCP execute_sql로 시스템 카탈로그(pg_catalog, information_schema)를 select만 해 읽고,
---   그 결과 글을 대화 기록에서 스크립트로 그대로 옮김(손으로 고치지 않음). DB에 적용해 보지 않음
+-- 내보낸 시각: DB now() 2026-12-14 03:22:27 UTC = 2026-12-14 12:22 KST (다시 내보냄, 파일 작성 2026-12-14 03:25:46 UTC / 2026-12-14 12:25:46 KST)
+-- 저장소: git log -1 --oneline = 3302fc0 docs(report): 제출용 보고서 PDF, 마지막 마이그레이션 0014_contest_question_insert_locks.sql
+-- 만든 방법: Supabase MCP execute_sql로 시스템 카탈로그(pg_catalog, information_schema)를 select만 해 읽음. DB에 적용해 보지 않음
+--   1~9절마다 DB가 이 파일과 같은 모양으로 만든 글의 md5를 받아 이 파일의 바이트와 같음을 확인함. qz_norm_text는 정의를 16진수(바이트)로 받아 넣음
+--   (처음 판 c276c8a는 qz_norm_text 정규식 끝의 글자 3개와 ]가 빠져 배포 DB와 달랐음. report/evidence-log.md E-16)
 -- 대상: public 스키마의 qz_ 테이블 8개(공고 2.7.3항 5개 + 더한 qz_contest_sources·qz_attempt_items·qz_ai_locks)와 qz_ 함수
 -- 차례: 1 테이블 → 2 제약 → 3 색인 → 4 함수 → 5 함수 주인 → 6 트리거 → 7 RLS → 8 정책 → 9 권한
 -- 마이그레이션 원본: db/migrations/0001~0014. 마감 전에 DB를 더 바꾸면 /schema-export로 다시 만듦
@@ -743,7 +744,7 @@ CREATE OR REPLACE FUNCTION public.qz_norm_text(p text)
 AS $function$
   select btrim(regexp_replace(
            regexp_replace(coalesce(p, ''), '[​‌‍⁠﻿]', '', 'g'),
-           '[\s   -   +', ' ', 'g'));
+           '[\s   -     　]+', ' ', 'g'));
 $function$
 ;
 
